@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Experiencia</title>
+  <meta name="theme-color" content="#F6F3EF">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header id="barra">
+    <button id="b-atras" class="b-icono" aria-label="Atrás" hidden>‹</button>
+    <h1 id="titulo">Experiencia</h1>
+    <button id="b-nube" class="nube" aria-label="Guardar en Drive"><span class="nube-ic">☁</span><span id="n-cola"></span></button>
+  </header>
+
+  <main id="main">
+    <section id="p-calendario" class="pantalla"></section>
+    <section id="p-lista" class="pantalla" hidden></section>
+    <section id="p-pendientes" class="pantalla" hidden></section>
+    <section id="p-estadisticas" class="pantalla" hidden></section>
+    <section id="p-ajustes" class="pantalla" hidden></section>
+    <section id="p-editor" class="pantalla" hidden></section>
+    <section id="p-entreno" class="pantalla" hidden></section>
+    <section id="p-tipos" class="pantalla" hidden></section>
+    <section id="p-tipo" class="pantalla" hidden></section>
+    <section id="p-ayuda" class="pantalla texto" hidden>
+      <h2>Cómo funciona</h2>
+      <p>En el <b>calendario</b> toca un día y pulsa <b>＋ Añadir</b> para registrar un libro, una película, un concierto, un entrenamiento… Cada día muestra la portada o el icono de lo que registraste.</p>
+      <p>En <b>Registros</b> están todos, del más reciente al más antiguo, con buscador y filtro por tipo. Lo que no tiene fecha sale al final, en «Sin fecha».</p>
+      <p>En <b>Listas</b> hay dos apartados: <b>En proceso</b> (lo que estás leyendo, viendo, escuchando o jugando) y <b>Pendientes</b> (lo que quieres hacer). Cuando acabes algo, pulsa <b>✔</b>, elige el día y pasa al calendario con sus datos.</p>
+      <p>La valoración va de 1 a 5 estrellas. Lo mejor de lo mejor, márcalo además como <b>🌟 Imprescindible</b>.</p>
+      <h2>Importar de Notion</h2>
+      <p>En Notion, en la base de datos: <b>⋯ → Exportar → Markdown y CSV</b>. Descomprime el zip y, en Ajustes → <b>Importar CSV de Notion</b>, elige el archivo que termina en <code>_all.csv</code>.</p>
+      <ul>
+        <li>La columna <b>Type</b> decide el tipo (Libros, Cine, TV Series…). Si llega un tipo nuevo, se crea solo.</li>
+        <li><b>Finished</b> va al calendario en su fecha de «Terminado»; Listening, Watching, Reading y Playing, a <b>En proceso</b>; el resto, a <b>Pendientes</b>.</li>
+        <li>Las estrellas ⭐ se cuentan; seis 🌟 son 5 estrellas + Imprescindible.</li>
+        <li>Puedes importar las veces que quieras: cada fila se reconoce por su nombre, su tipo y su fecha. Lo que ya está se actualiza (las celdas vacías no borran nada y la portada se conserva) y lo que estaba en tus listas y aparece terminado pasa al calendario.</li>
+        <li>Si una columna no existe en ese tipo, se añade como campo nuevo, para no perder nada.</li>
+      </ul>
+      <p>Antes de importar verás un resumen con lo que va a pasar.</p>
+      <h2>Tipos de registro</h2>
+      <p>En Ajustes → <b>Tipos de registro</b> puedes cambiar los campos de cada tipo (texto, número, fecha, estrellas, lista de opciones, varias opciones, sí/no o enlace) o crear tipos nuevos. El primer campo de texto es el título.</p>
+      <p>En los campos de <b>varias opciones</b> (autor, género, idioma…) escribe y pulsa Intro o pon una coma para añadir; toca una etiqueta para quitarla. Te sugiere lo que ya has usado.</p>
+      <h2>Entrenamientos</h2>
+      <p><b>Natación</b>: metros totales y metros de crol, espalda y braza. «Otros» (calentamiento, pies, mariposa…) se calcula solo con lo que falta hasta el total.</p>
+      <p><b>Fuerza / fitness</b>: ejercicios con sus series, repeticiones y kg. «Copiar la última sesión» repite los ejercicios de la vez anterior para cambiar solo los números.</p>
+      <h2>Portadas</h2>
+      <p>Busca la imagen en Chrome, mantenla pulsada y elige <b>Copiar imagen</b>. Después, en la app:</p>
+      <ul>
+        <li><b>📋 Pegar</b> lee la imagen copiada (la primera vez Chrome pide permiso).</li>
+        <li>Si no funciona, mantén pulsada la zona <b>«Mantén pulsado aquí y pega»</b> y elige <b>Pegar</b>. También acepta el enlace de una imagen.</li>
+        <li>Si la web no deja copiarla: en Chrome, <b>Descargar imagen</b> y en la app <b>🖼 Galería</b>.</li>
+      </ul>
+      <p>Las portadas se reducen a 1000 px para no ocupar mucho.</p>
+      <h2>Guardar en Drive</h2>
+      <ol>
+        <li>En el ordenador, crea una hoja de cálculo en Google Drive (por ejemplo, «Experiencia»).</li>
+        <li>En la hoja: <b>Extensiones → Apps Script</b>. Borra lo que haya, pega el código de <code>Codigo.gs</code> y guarda.</li>
+        <li>Si quieres, pon una clave en <code>CLAVE</code>.</li>
+        <li><b>Implementar → Nueva implementación</b> → tipo <b>Aplicación web</b>. Ejecutar como: <b>Yo</b>. Quién tiene acceso: <b>Cualquier usuario</b>. Acepta los permisos.</li>
+        <li>Copia la URL que termina en <code>/exec</code> y pégala en Ajustes → Drive, con la clave si la pusiste. Pulsa <b>Probar</b>.</li>
+      </ol>
+      <p>El móvil manda: cada cambio se envía a la hoja unos segundos después (o al volver internet). La nube ☁ de arriba muestra los cambios que faltan por enviar; tócala para enviarlos ya. Las portadas se guardan en la carpeta de Drive «Experiencia - portadas».</p>
+      <p>Si cambias de móvil o borras la app: Ajustes → <b>Restaurar desde Drive</b>.</p>
+      <p>Funciona sin conexión. Solo hace falta internet para instalarla, actualizarla y enviar a Drive.</p>
+    </section>
+  </main>
+
+  <nav id="nav">
+    <button data-tab="calendario"><span>📅</span>Calendario</button>
+    <button data-tab="lista"><span>☰</span>Registros</button>
+    <button data-tab="pendientes"><span>🔖</span>Listas</button>
+    <button data-tab="estadisticas"><span>📊</span>Estadísticas</button>
+    <button data-tab="ajustes"><span>⚙️</span>Ajustes</button>
+  </nav>
+
+  <div id="modal" hidden><div class="modal-caja"></div></div>
+  <div id="aviso" role="status"></div>
+  <input type="file" id="f-galeria" accept="image/*" hidden>
+  <input type="file" id="f-copia" accept=".json,application/json" hidden>
+  <input type="file" id="f-notion" accept=".csv,text/csv,text/comma-separated-values" hidden>
+
+  <script src="db.js"></script>
+  <script src="modelo.js"></script>
+  <script src="imagenes.js"></script>
+  <script src="sync.js"></script>
+  <script src="notion.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
