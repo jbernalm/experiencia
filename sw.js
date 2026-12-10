@@ -1,9 +1,10 @@
 // Experiencia · funcionamiento sin conexión
 // En cada cambio de la app hay que subir VERSION (v1, v2, v3…).
-const VERSION = 'v2';
+const VERSION = 'v3';
 const CACHE = 'experiencia-' + VERSION;
 const ARCHIVOS = [
-  './', './index.html', './styles.css', './db.js', './modelo.js', './imagenes.js', './sync.js', './notion.js', './app.js',
+  './', './index.html', './styles.css', './cripto.js', './db.js', './modelo.js', './imagenes.js', './sync.js', './notion.js',
+  './bloqueo.js', './vistas.js', './editores.js', './ajustes.js', './app.js',
   './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png'
 ];
 
@@ -21,7 +22,7 @@ self.addEventListener('fetch', e => {
   const r = e.request;
   if (r.method !== 'GET' || new URL(r.url).origin !== location.origin) return; // el script de Google va directo
   e.respondWith(
-    caches.match(r, { ignoreSearch: true }).then(c => c || (r.mode === 'navigate' ? caches.match('./index.html') : null))
+    caches.match(r, { ignoreSearch: true, cacheName: CACHE }).then(c => c || (r.mode === 'navigate' ? caches.match('./index.html', { cacheName: CACHE }) : null))
       .then(c => c || fetch(r))
   );
 });

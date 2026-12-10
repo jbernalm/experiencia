@@ -74,7 +74,7 @@ const Notion = (() => {
 
     const cambios = new Map(); // id → objeto nuevo o modificado
     const borrar = new Set();
-    const tipos = new Map(Modelo.tipos().map(t => [t.id, JSON.parse(JSON.stringify(t))]));
+    const tipos = new Map(Modelo.tipos('puntual').map(t => [t.id, JSON.parse(JSON.stringify(t))]));
     const tiposTocados = new Set();
     const r = { calendario: 0, actualizados: 0, terminados: 0, proceso: 0, pendientes: 0, sinCambios: 0, yaHechos: 0, sinFecha: 0, tiposNuevos: [], camposNuevos: [], vacias: 0 };
 
@@ -82,7 +82,7 @@ const Notion = (() => {
       const n = norm(nombre);
       for (const t of tipos.values()) if ([t.notion, t.nombre, t.plural].some(x => x && norm(x) === n)) return t;
       const orden = Math.max(0, ...[...tipos.values()].map(t => t.orden || 0)) + 1;
-      const t = { id: 't-' + DB.uid().slice(0, 10), col: 'tipo', nombre: nombre.trim(), plural: nombre.trim(), notion: nombre.trim(), icono: '⭐', color: Modelo.COLORES[orden % Modelo.COLORES.length], orden, v: 2, campos: [] };
+      const t = { id: 't-' + DB.uid().slice(0, 10), col: 'tipo', nombre: nombre.trim(), plural: nombre.trim(), notion: nombre.trim(), icono: '⭐', color: Modelo.COLORES[orden % Modelo.COLORES.length], orden, grupo: 'puntual', formato: 'campos', v: 3, campos: [] };
       tipos.set(t.id, t); tiposTocados.add(t.id); r.tiposNuevos.push(t.nombre);
       return t;
     };
@@ -102,7 +102,7 @@ const Notion = (() => {
     const tit = o => { const t = tipos.get(o.tipoId); const ct = Modelo.campoTitulo(t); return ct && o.valores ? norm(o.valores[ct.id]) : ''; };
     const regKF = new Map(), regK = new Map(), pendK = new Map();
     const indexar = o => {
-      if (o.clase === 'entreno' || !o.tipoId) return;
+      if (!o.tipoId || !tipos.has(o.tipoId)) return;
       const k = tit(o) + '|' + o.tipoId;
       if (o.col === 'pendiente') pendK.set(k, o);
       else { regKF.set(k + '|' + (o.fecha || ''), o); if (!regK.has(k)) regK.set(k, []); regK.get(k).push(o); }

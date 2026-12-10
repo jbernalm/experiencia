@@ -1,4 +1,6 @@
-// Experiencia · tipos de registro, fechas y textos de resumen
+// Experiencia · categorías (tipos de registro), fechas y textos de resumen
+// Dos grupos: «puntual» (libros, películas, conciertos…) y «diario» (entrenamientos y otras cosas del día).
+// Cada categoría tiene un formato: campos propios, metros por estilo, ejercicios con series o distancia.
 'use strict';
 
 const Modelo = (() => {
@@ -14,13 +16,16 @@ const Modelo = (() => {
     enlace: 'Enlace'
   };
 
-  const COLORES = ['#3F6FC4', '#C0392B', '#8E44AD', '#E07A1F', '#16A085', '#D4AC0D', '#5D6D7E', '#C2185B', '#00897B', '#6D4C41', '#3949AB', '#7CB342'];
-
-  const DEPORTES = {
-    natacion: { nombre: 'Natación', icono: '🏊', color: '#1E88E5' },
-    fuerza: { nombre: 'Fuerza / fitness', icono: '🏋️', color: '#6D4C41' },
-    otro: { nombre: 'Otro entrenamiento', icono: '🏃', color: '#43A047' }
+  const FORMATOS = {
+    campos: { nombre: 'Campos propios', desc: 'Como los tipos puntuales: texto, números, estrellas…' },
+    natacion: { nombre: 'Metros por estilo', desc: 'Total, crol, espalda, braza y otros' },
+    ejercicios: { nombre: 'Ejercicios con series', desc: 'Repeticiones y kg' },
+    distancia: { nombre: 'Distancia', desc: 'Km, desnivel y duración' }
   };
+  const FORMATOS_ENTRENO = ['natacion', 'ejercicios', 'distancia'];
+
+  const COLORES = ['#3F6FC4', '#C0392B', '#8E44AD', '#E07A1F', '#16A085', '#D4AC0D', '#5D6D7E', '#C2185B', '#00897B', '#6D4C41', '#3949AB', '#7CB342', '#1E88E5', '#9C27B0', '#43A047', '#00ACC1', '#E91E63', '#9E9E9E'];
+  const ICONOS_MISC = ['✏️', '🎉', '🍽️', '✈️', '🎂', '🏺', '👥', '💡', '🛠️', '🌱', '🎲', '❤️'];
 
   // Columnas del CSV de Notion → campo de la app (id fijo, tipo de campo y nombre por defecto)
   const COLUMNAS = {
@@ -41,12 +46,13 @@ const Modelo = (() => {
   const COL_DE_ID = {};
   Object.entries(COLUMNAS).forEach(([col, d]) => { COL_DE_ID[d.id] = col; });
 
-  // Campo a partir de su columna de Notion, con el nombre que toca en cada tipo
   const f = (col, nombre) => {
     const d = COLUMNAS[col];
     return { id: d.id, nombre: nombre || d.nombre, tipo: d.tipo, col };
   };
-  const T = (id, nombre, plural, notion, icono, color, orden, sub, campos) => ({ id, nombre, plural, notion, icono, color, orden, sub, campos, v: 2 });
+  const T = (id, nombre, plural, notion, icono, color, orden, sub, campos) => ({ id, nombre, plural, notion, icono, color, orden, sub, campos, grupo: 'puntual', formato: 'campos', v: 3 });
+  const D = (id, nombre, plural, icono, color, orden, formato, extra, campos) => Object.assign({ id, nombre, plural, icono, color, orden, grupo: 'diario', formato, campos, v: 3 }, extra);
+  const c = (id, nombre, tipo) => ({ id, nombre, tipo });
   const TIPOS_INICIALES = [
     T('t-libro', 'Libro', 'Libros', 'Libros', '📚', COLORES[0], 1, 'autor', [f('Name'), f('Author'), f('Score /5'), f('Publisher', 'Editorial'), f('Páginas'), f('Genre'), f('Language'), f('Gay'), f('Summary')]),
     T('t-comic', 'Cómic', 'Cómics', 'Comic', '💬', COLORES[5], 2, 'autor', [f('Name'), f('Author'), f('Score /5'), f('Publisher', 'Editorial'), f('Páginas'), f('Genre'), f('Language'), f('Gay'), f('Summary')]),
@@ -58,7 +64,14 @@ const Modelo = (() => {
     T('t-concierto', 'Concierto', 'Conciertos', 'Concierto', '🎤', COLORES[3], 8, 'sitio', [f('Name', 'Artista'), f('Author', 'Músicos'), f('Sitio', 'Sala'), f('Genre'), f('Language'), f('Score /5'), f('Summary')]),
     T('t-podcast', 'Podcast', 'Podcasts', 'Podcast', '🎧', COLORES[4], 9, 'autor', [f('Name'), f('Author'), f('Publisher', 'Productora'), f('Genre'), f('Link'), f('Score /5'), f('Summary')]),
     T('t-youtube', 'YouTube', 'YouTube', 'Youtube', '▶️', COLORES[8], 10, 'autor', [f('Name', 'Canal'), f('Author'), f('Link'), f('Score /5'), f('Summary')]),
-    T('t-videojuego', 'Videojuego', 'Videojuegos', 'Videojuego', '🎮', COLORES[11], 11, 'editorial', [f('Name'), f('Author', 'Estudio'), f('Publisher', 'Plataforma'), f('Genre'), f('Score /5'), f('Summary')])
+    T('t-videojuego', 'Videojuego', 'Videojuegos', 'Videojuego', '🎮', COLORES[11], 11, 'editorial', [f('Name'), f('Author', 'Estudio'), f('Publisher', 'Plataforma'), f('Genre'), f('Score /5'), f('Summary')]),
+    D('d-natacion', 'Natación', 'Natación', '🏊', '#1E88E5', 101, 'natacion', { entreno: true }, []),
+    D('d-fuerza', 'Fuerza', 'Fuerza', '🏋️', '#6D4C41', 102, 'ejercicios', { entreno: true }, []),
+    D('d-yoga', 'Yoga', 'Yoga', '🧘', '#9C27B0', 103, 'campos', { entreno: true }, [c('duracion', 'Duración (min)', 'numero'), c('descripcion', 'Descripción', 'largo')]),
+    D('d-senderismo', 'Senderismo', 'Senderismo', '🥾', '#43A047', 104, 'distancia', { entreno: true }, []),
+    D('d-ferula', 'Limp. férula', 'Limp. férula', '🦷', '#00ACC1', 105, 'campos', {}, [c('notas', 'Notas', 'largo')]),
+    D('d-dibujo', 'Dibujo', 'Dibujos', '🎨', '#E91E63', 106, 'campos', { conFoto: true }, [c('titulo', 'Qué', 'texto'), c('tecnica', 'Técnica', 'multi'), c('duracion', 'Duración (min)', 'numero'), c('valoracion', 'Valoración', 'valoracion'), c('notas', 'Notas', 'largo')]),
+    D('d-misc', 'Miscelánea', 'Miscelánea', '✏️', '#9E9E9E', 199, 'campos', { conFoto: true, conIcono: true, fijo: true }, [c('titulo', 'Qué', 'texto'), c('notas', 'Notas', 'largo'), c('valoracion', 'Valoración', 'valoracion')])
   ];
 
   // Estados de Notion que no son «Finished»
@@ -74,13 +87,22 @@ const Modelo = (() => {
   const corta = s => { if (!s) return ''; const [y, m, d] = s.split('-'); return `${d}/${m}/${y}`; };
   const larga = s => { const d = deIso(s); return `${DIAS[d.getDay()]}, ${d.getDate()} de ${MESES[d.getMonth()]} de ${d.getFullYear()}`; };
   const mayus = s => s.charAt(0).toUpperCase() + s.slice(1);
+  const numTxt = v => (v === '' || v === undefined || v === null ? '' : String(v).replace('.', ','));
 
-  // ----- tipos y textos -----
+  // ----- categorías -----
   function tipo(id) { return DB.get(id); }
-  function tipos() { return DB.todos('tipo').sort((a, b) => (a.orden || 0) - (b.orden || 0) || a.nombre.localeCompare(b.nombre)); }
+  const grupo = t => (t && t.grupo) || 'puntual';
+  const formato = t => (t && t.formato) || 'campos';
+  const esEntreno = t => FORMATOS_ENTRENO.includes(formato(t));
+  function tipos(g) {
+    return DB.todos('tipo').filter(t => !g || grupo(t) === g)
+      .sort((a, b) => (a.orden || 0) - (b.orden || 0) || a.nombre.localeCompare(b.nombre));
+  }
   function plural(t) { return t.plural || (t.nombre + (/[aeiouáéó]$/i.test(t.nombre) ? 's' : 'es')); }
+  const colorSeguro = c => (/^#[0-9a-f]{3,8}$/i.test(String(c || '')) ? c : '#888888');
+  const iconoSeguro = i => String(i || '').slice(0, 8);
 
-  function campoTitulo(t) { return t && (t.campos.find(x => x.tipo === 'texto') || t.campos[0]); }
+  function campoTitulo(t) { return t && t.campos.find(x => x.tipo === 'texto'); }
   function campoSub(t) {
     if (!t) return null;
     const ct = campoTitulo(t);
@@ -100,56 +122,81 @@ const Modelo = (() => {
     }
   }
 
+  const primeraLinea = s => String(s || '').split('\n')[0].trim();
+  function nombreDesde(o) { const p = o.desde && DB.get(o.desde); return p ? p.nombre : ''; }
+
   function titulo(o) {
-    if (o.clase === 'entreno') {
-      const d = DEPORTES[o.deporte] || DEPORTES.otro;
-      if (o.deporte === 'natacion') return o.metros && o.metros.total ? `${d.nombre} · ${miles(o.metros.total)} m` : d.nombre;
-      return (o.descripcion && o.descripcion.split('\n')[0].trim()) || d.nombre;
-    }
     const t = tipo(o.tipoId);
-    const ct = campoTitulo(t);
-    const v = ct && o.valores ? o.valores[ct.id] : '';
-    return (v && String(v).trim()) || 'Sin título';
+    if (!t) return 'Sin título';
+    if (o.col === 'plantilla') return o.nombre || 'Sin nombre';
+    switch (formato(t)) {
+      case 'natacion': return o.metros && o.metros.total ? `${t.nombre} · ${miles(o.metros.total)} m` : t.nombre;
+      case 'ejercicios': return primeraLinea(o.descripcion) || t.nombre;
+      case 'distancia': return o.km ? `${t.nombre} · ${numTxt(o.km)} km` : t.nombre;
+      default: {
+        const ct = campoTitulo(t);
+        const v = ct && o.valores ? o.valores[ct.id] : '';
+        if (v && String(v).trim()) return String(v).trim();
+        const dur = o.valores && o.valores.duracion;
+        return grupo(t) === 'diario' ? (dur ? `${t.nombre} · ${numTxt(dur)} min` : t.nombre) : 'Sin título';
+      }
+    }
   }
 
   function subtitulo(o) {
-    if (o.clase === 'entreno') {
-      if (o.deporte === 'natacion') return o.descripcion ? o.descripcion.split('\n')[0] : '';
-      if (o.deporte === 'fuerza' && o.ejercicios && o.ejercicios.length) return o.ejercicios.map(e => e.nombre).filter(Boolean).join(', ');
-      return o.duracion ? `${o.duracion} min` : '';
-    }
     const t = tipo(o.tipoId);
-    const cs = campoSub(t);
-    const v = cs && o.valores ? o.valores[cs.id] : '';
-    return Array.isArray(v) ? v.join(', ') : (v || '');
+    if (!t) return '';
+    switch (formato(t)) {
+      case 'natacion': return primeraLinea(o.descripcion) || nombreDesde(o);
+      case 'ejercicios': return (o.ejercicios || []).map(e => e.nombre).filter(Boolean).join(', ') || nombreDesde(o);
+      case 'distancia': return primeraLinea(o.descripcion) || [o.desnivel ? `+${miles(o.desnivel)} m` : '', o.duracion ? `${numTxt(o.duracion)} min` : ''].filter(Boolean).join(' · ');
+      default: {
+        const cs = campoSub(t);
+        const v = cs && o.valores ? o.valores[cs.id] : '';
+        if (v && (!Array.isArray(v) || v.length)) return Array.isArray(v) ? v.join(', ') : String(v);
+        if (grupo(t) === 'diario') {
+          const largo = t.campos.find(x => x.tipo === 'largo' && o.valores && o.valores[x.id]);
+          return (largo && primeraLinea(o.valores[largo.id])) || nombreDesde(o);
+        }
+        return '';
+      }
+    }
   }
 
   function estrellas(o) {
-    if (o.clase === 'entreno') return 0;
     const cv = campoValoracion(tipo(o.tipoId));
     return cv && o.valores ? (Number(o.valores[cv.id]) || 0) : 0;
   }
-
   function icono(o) {
-    if (o.clase === 'entreno') return (DEPORTES[o.deporte] || DEPORTES.otro).icono;
     const t = tipo(o.tipoId);
-    return t ? t.icono : '❔';
+    if (o.icono && t && t.conIcono) return iconoSeguro(o.icono);
+    return t ? iconoSeguro(t.icono) : '❔';
   }
-  function color(o) {
-    if (o.clase === 'entreno') return (DEPORTES[o.deporte] || DEPORTES.otro).color;
-    const t = tipo(o.tipoId);
-    return t ? t.color : '#888';
-  }
-  function nombreTipo(o) {
-    if (o.clase === 'entreno') return (DEPORTES[o.deporte] || DEPORTES.otro).nombre;
-    const t = tipo(o.tipoId);
-    return t ? t.nombre : 'Tipo borrado';
-  }
+  function color(o) { const t = tipo(o.tipoId); return colorSeguro(t && t.color); }
+  function nombreTipo(o) { const t = tipo(o.tipoId); return t ? t.nombre : 'Categoría borrada'; }
 
-  // «Autor: X · Páginas: 300 · …» sin el título ni la valoración
+  // Resumen en texto («Autor: X · Páginas: 300 · …» o «2000 m · crol 1200…»)
   function detalles(o) {
     const t = tipo(o.tipoId);
     if (!t) return '';
+    const partes = [];
+    const fm = formato(t);
+    if (fm === 'natacion' && o.metros) {
+      const m = o.metros;
+      if (m.total) partes.push(`${miles(m.total)} m`);
+      ['crol', 'espalda', 'braza'].forEach(k => { if (m[k]) partes.push(`${k} ${miles(m[k])}`); });
+      if (otrosMetros(m)) partes.push(`otros ${miles(otrosMetros(m))}`);
+    }
+    if (fm === 'ejercicios' && o.ejercicios && o.ejercicios.length) partes.push(ejerciciosTexto(o.ejercicios));
+    if (fm === 'distancia') {
+      if (o.km) partes.push(`${numTxt(o.km)} km`);
+      if (o.desnivel) partes.push(`+${miles(o.desnivel)} m`);
+    }
+    if (FORMATOS_ENTRENO.includes(fm)) {
+      if (o.duracion) partes.push(`${numTxt(o.duracion)} min`);
+      if (o.descripcion) partes.push(o.descripcion);
+      return partes.join(' · ');
+    }
     const ct = campoTitulo(t);
     return t.campos.filter(x => x !== ct && x.tipo !== 'valoracion')
       .map(x => { const v = valorTexto(x, o.valores && o.valores[x.id]); return v ? `${x.nombre}: ${v}` : ''; })
@@ -160,7 +207,6 @@ const Modelo = (() => {
     if (!m) return 0;
     return Math.max(0, (Number(m.total) || 0) - (Number(m.crol) || 0) - (Number(m.espalda) || 0) - (Number(m.braza) || 0));
   }
-
   function serieTexto(s) {
     const r = s.reps ? String(s.reps) : '–';
     return s.kg ? `${r}×${String(s.kg).replace('.', ',')} kg` : r;
@@ -176,22 +222,22 @@ const Modelo = (() => {
   }
 
   const miles = n => Number(n || 0).toLocaleString('es-ES');
-
   function normalizar(s) {
     return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   }
   function textoBusqueda(o) {
-    const partes = [nombreTipo(o), o.descripcion];
+    const partes = [nombreTipo(o), o.descripcion, o.nombre];
     if (o.valores) Object.values(o.valores).forEach(v => partes.push(Array.isArray(v) ? v.join(' ') : v));
     if (o.ejercicios) o.ejercicios.forEach(e => partes.push(e.nombre));
-    return normalizar(partes.filter(Boolean).join(' '));
+    return normalizar(partes.filter(x => x !== undefined && x !== null && typeof x !== 'boolean').join(' '));
   }
 
   return {
-    TIPOS_CAMPO, COLORES, DEPORTES, TIPOS_INICIALES, MESES, DIAS, COLUMNAS, COL_DE_ID, ESTADOS_PROCESO,
-    iso, hoy, deIso, corta, larga, mayus, pad,
-    tipo, tipos, plural, campoTitulo, campoSub, campoValoracion, valorTexto,
-    titulo, subtitulo, estrellas, icono, color, nombreTipo, detalles,
+    TIPOS_CAMPO, FORMATOS, FORMATOS_ENTRENO, COLORES, ICONOS_MISC, TIPOS_INICIALES, MESES, DIAS, COLUMNAS, COL_DE_ID, ESTADOS_PROCESO,
+    iso, hoy, deIso, corta, larga, mayus, pad, numTxt,
+    tipo, tipos, grupo, formato, esEntreno, plural, colorSeguro, iconoSeguro,
+    campoTitulo, campoSub, campoValoracion, valorTexto,
+    titulo, subtitulo, estrellas, icono, color, nombreTipo, nombreDesde, detalles,
     otrosMetros, ejerciciosTexto, miles, normalizar, textoBusqueda
   };
 })();

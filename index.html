@@ -25,49 +25,41 @@
     <section id="p-ajustes" class="pantalla" hidden></section>
     <section id="p-editor" class="pantalla" hidden></section>
     <section id="p-entreno" class="pantalla" hidden></section>
+    <section id="p-plantillas" class="pantalla" hidden></section>
     <section id="p-tipos" class="pantalla" hidden></section>
     <section id="p-tipo" class="pantalla" hidden></section>
     <section id="p-ayuda" class="pantalla texto" hidden>
       <h2>Cómo funciona</h2>
-      <p>En el <b>calendario</b> toca un día y pulsa <b>＋ Añadir</b> para registrar un libro, una película, un concierto, un entrenamiento… Cada día muestra la portada o el icono de lo que registraste.</p>
-      <p>En <b>Registros</b> están todos, del más reciente al más antiguo, con buscador y filtro por tipo. Lo que no tiene fecha sale al final, en «Sin fecha».</p>
-      <p>En <b>Listas</b> hay dos apartados: <b>En proceso</b> (lo que estás leyendo, viendo, escuchando o jugando) y <b>Pendientes</b> (lo que quieres hacer). Cuando acabes algo, pulsa <b>✔</b>, elige el día y pasa al calendario con sus datos.</p>
+      <p>Todo se divide en dos grupos. <b>⭐ Puntual</b>: una obra o un evento (libros, cómics, series, películas, teatro, conciertos…). <b>🔁 Diario</b>: lo que haces en tu día a día (natación, fuerza, yoga, senderismo, limpieza de la férula, dibujo…) y la <b>Miscelánea</b>, para cualquier cosa sin categoría.</p>
+      <p>En el <b>calendario</b>, cada día muestra arriba las portadas (o iconos) de lo puntual y abajo un punto de color por cada categoría diaria. Debajo del mes tienes la leyenda de colores. Toca un día para ver todo, separado por grupos, y pulsa <b>＋ Añadir</b>.</p>
+      <p>En <b>Registros</b> están todos, con buscador y filtros por grupo o categoría. En <b>Listas</b> está lo que tienes <b>En proceso</b> y lo <b>Pendiente</b> (solo puntual); con <b>✔</b> pasa al calendario.</p>
       <p>La valoración va de 1 a 5 estrellas. Lo mejor de lo mejor, márcalo además como <b>🌟 Imprescindible</b>.</p>
+      <h2>Categorías y precargados</h2>
+      <p>En Ajustes → <b>Categorías</b> cambias o creas categorías de los dos grupos. Las diarias pueden ser de cuatro formatos: <b>metros por estilo</b> (natación), <b>ejercicios con series</b> (fuerza), <b>distancia</b> (km, desnivel y duración) o <b>campos propios</b>.</p>
+      <p>Cada categoría diaria tiene sus <b>precargados</b>: entrenamientos que repites (por ejemplo, «Técnica 2000»). Al añadir, eliges uno y sale relleno; si cambias algo, puedes guardarlo también en el precargado. Desde cualquier entrenamiento, «☆ Guardar como precargado».</p>
+      <p>En natación, «Otros» (calentamiento, pies, mariposa…) se calcula solo. En fuerza, «Copiar la última sesión» repite los ejercicios de la vez anterior.</p>
+      <h2>Portadas y fotos</h2>
+      <p>Busca la imagen en Chrome, mantenla pulsada y elige <b>Copiar imagen</b>. En la app, <b>📋 Pegar</b>; si no funciona, mantén pulsada la zona «Mantén pulsado aquí y pega» y elige <b>Pegar</b>; o descárgala y usa <b>🖼 Galería</b>.</p>
       <h2>Importar de Notion</h2>
-      <p>En Notion, en la base de datos: <b>⋯ → Exportar → Markdown y CSV</b>. Descomprime el zip y, en Ajustes → <b>Importar CSV de Notion</b>, elige el archivo que termina en <code>_all.csv</code>.</p>
+      <p>En Notion: <b>⋯ → Exportar → Markdown y CSV</b>. En Ajustes → <b>Importar CSV de Notion</b>, elige el archivo que termina en <code>_all.csv</code>. Va a las categorías puntuales; <b>Finished</b> al calendario, Listening/Watching/Reading/Playing a <b>En proceso</b> y el resto a <b>Pendientes</b>. Puedes importar las veces que quieras sin duplicar.</p>
+      <h2>Seguridad</h2>
+      <p>En Ajustes → <b>Seguridad</b> puedes activar el <b>cifrado</b>: eliges una <b>frase</b> (16 caracteres o más) y un <b>PIN</b> de 6 cifras. Todo se cifra en el móvil antes de guardarlo o enviarlo: ni Google ni nadie con acceso a tu hoja puede leerlo.</p>
       <ul>
-        <li>La columna <b>Type</b> decide el tipo (Libros, Cine, TV Series…). Si llega un tipo nuevo, se crea solo.</li>
-        <li><b>Finished</b> va al calendario en su fecha de «Terminado»; Listening, Watching, Reading y Playing, a <b>En proceso</b>; el resto, a <b>Pendientes</b>.</li>
-        <li>Las estrellas ⭐ se cuentan; seis 🌟 son 5 estrellas + Imprescindible.</li>
-        <li>Puedes importar las veces que quieras: cada fila se reconoce por su nombre, su tipo y su fecha. Lo que ya está se actualiza (las celdas vacías no borran nada y la portada se conserva) y lo que estaba en tus listas y aparece terminado pasa al calendario.</li>
-        <li>Si una columna no existe en ese tipo, se añade como campo nuevo, para no perder nada.</li>
+        <li>La app pide el PIN al abrirse y al volver tras más de 5 minutos fuera. Si el móvil lo permite, también puedes entrar con la <b>huella</b>.</li>
+        <li>Con 5 PIN fallidos, o si lo olvidas, entras con la frase y eliges un PIN nuevo.</li>
+        <li><b>Si olvidas la frase, no hay forma de recuperar los datos.</b> Guárdala en un gestor de contraseñas o en papel.</li>
+        <li>En un móvil nuevo: pon la URL y la clave del script, escribe la frase y elige un PIN; se restaura todo.</li>
       </ul>
-      <p>Antes de importar verás un resumen con lo que va a pasar.</p>
-      <h2>Tipos de registro</h2>
-      <p>En Ajustes → <b>Tipos de registro</b> puedes cambiar los campos de cada tipo (texto, número, fecha, estrellas, lista de opciones, varias opciones, sí/no o enlace) o crear tipos nuevos. El primer campo de texto es el título.</p>
-      <p>En los campos de <b>varias opciones</b> (autor, género, idioma…) escribe y pulsa Intro o pon una coma para añadir; toca una etiqueta para quitarla. Te sugiere lo que ya has usado.</p>
-      <h2>Entrenamientos</h2>
-      <p><b>Natación</b>: metros totales y metros de crol, espalda y braza. «Otros» (calentamiento, pies, mariposa…) se calcula solo con lo que falta hasta el total.</p>
-      <p><b>Fuerza / fitness</b>: ejercicios con sus series, repeticiones y kg. «Copiar la última sesión» repite los ejercicios de la vez anterior para cambiar solo los números.</p>
-      <h2>Portadas</h2>
-      <p>Busca la imagen en Chrome, mantenla pulsada y elige <b>Copiar imagen</b>. Después, en la app:</p>
-      <ul>
-        <li><b>📋 Pegar</b> lee la imagen copiada (la primera vez Chrome pide permiso).</li>
-        <li>Si no funciona, mantén pulsada la zona <b>«Mantén pulsado aquí y pega»</b> y elige <b>Pegar</b>. También acepta el enlace de una imagen.</li>
-        <li>Si la web no deja copiarla: en Chrome, <b>Descargar imagen</b> y en la app <b>🖼 Galería</b>.</li>
-      </ul>
-      <p>Las portadas se reducen a 1000 px para no ocupar mucho.</p>
       <h2>Guardar en Drive</h2>
       <ol>
-        <li>En el ordenador, crea una hoja de cálculo en Google Drive (por ejemplo, «Experiencia»).</li>
-        <li>En la hoja: <b>Extensiones → Apps Script</b>. Borra lo que haya, pega el código de <code>Codigo.gs</code> y guarda.</li>
-        <li>Si quieres, pon una clave en <code>CLAVE</code>.</li>
-        <li><b>Implementar → Nueva implementación</b> → tipo <b>Aplicación web</b>. Ejecutar como: <b>Yo</b>. Quién tiene acceso: <b>Cualquier usuario</b>. Acepta los permisos.</li>
-        <li>Copia la URL que termina en <code>/exec</code> y pégala en Ajustes → Drive, con la clave si la pusiste. Pulsa <b>Probar</b>.</li>
+        <li>En el ordenador, crea una <b>hoja nueva</b> en Google Drive (por ejemplo, «Experiencia»).</li>
+        <li>En la hoja: <b>Extensiones → Apps Script</b>. Borra lo que haya y pega el código de <code>Codigo.gs</code>.</li>
+        <li>Escribe en <code>CLAVE</code> una frase inventada de <b>20 caracteres o más</b>, distinta de la de tus otros scripts y de tu frase de cifrado. Guarda.</li>
+        <li><b>Implementar → Nueva implementación</b> → <b>Aplicación web</b>. Ejecutar como: <b>Yo</b>. Quién tiene acceso: <b>Cualquier usuario</b>. Acepta los permisos.</li>
+        <li>Copia la URL que termina en <code>/exec</code> y pégala en Ajustes → Drive, con la misma clave. Pulsa <b>Probar</b>.</li>
       </ol>
-      <p>El móvil manda: cada cambio se envía a la hoja unos segundos después (o al volver internet). La nube ☁ de arriba muestra los cambios que faltan por enviar; tócala para enviarlos ya. Las portadas se guardan en la carpeta de Drive «Experiencia - portadas».</p>
-      <p>Si cambias de móvil o borras la app: Ajustes → <b>Restaurar desde Drive</b>.</p>
-      <p>Funciona sin conexión. Solo hace falta internet para instalarla, actualizarla y enviar a Drive.</p>
+      <p>El móvil manda: cada cambio se envía unos segundos después (o al volver internet). La nube ☁ muestra los cambios que faltan; tócala para enviarlos ya. Tras 10 claves erróneas, el script se bloquea 15 minutos.</p>
+      <p>Si tenías una hoja de una versión anterior (sin cifrar): después de activar el cifrado usa una hoja nueva, borra la antigua y las portadas <code>.jpg</code> de «Experiencia - portadas», vacía la papelera y archiva la implementación antigua.</p>
     </section>
   </main>
 
@@ -85,11 +77,16 @@
   <input type="file" id="f-copia" accept=".json,application/json" hidden>
   <input type="file" id="f-notion" accept=".csv,text/csv,text/comma-separated-values" hidden>
 
+  <script src="cripto.js"></script>
   <script src="db.js"></script>
   <script src="modelo.js"></script>
   <script src="imagenes.js"></script>
   <script src="sync.js"></script>
   <script src="notion.js"></script>
+  <script src="bloqueo.js"></script>
+  <script src="vistas.js"></script>
+  <script src="editores.js"></script>
+  <script src="ajustes.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
