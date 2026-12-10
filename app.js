@@ -1,6 +1,7 @@
 // Experiencia · núcleo: utilidades, navegación, calendario, añadir, acciones y arranque
 // (las vistas, los editores y los ajustes están en vistas.js, editores.js y ajustes.js)
 'use strict';
+(self.EXP_V = self.EXP_V || {}).app = 'v4';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -21,7 +22,7 @@ const App = {
     const datos = Object.assign({}, this.ajustes);
     colaAjustes = colaAjustes.then(async () => {
       localStorage.setItem(AJ, DB.cifrado() ? await Cripto.cifrar(DB.clave(), datos, AJ) : JSON.stringify(datos));
-    }).catch(() => {});
+    }).catch(e => aviso('No se pudieron guardar los ajustes en el móvil: ' + e.message, 6000));
     return colaAjustes;
   },
   aviso
@@ -44,7 +45,7 @@ async function cargarAjustes() {
 // ---------- estado de la interfaz ----------
 const E = {
   mes: null, dia: M.hoy(),
-  filtroLista: 'todos', busca: '', limiteLista: 200,
+  filtroLista: 'todos', busca: '', limiteLista: 200, listaModo: 'todo', verCat: null, limiteCat: 100,
   filtroPend: 'todos', listaEstado: 'proceso',
   anio: new Date().getFullYear(), statsGrupo: 'puntual', statsCat: null,
   grupoAnadir: 'puntual', elegirTipoId: null,
@@ -99,6 +100,7 @@ const PANT = {
   entreno: { titulo: tituloEditor, pintar: pintarEntreno, guarda: 'editor' },
   plantillas: { titulo: () => { const t = M.tipo(E.elegirTipoId); return t ? t.nombre : ''; }, pintar: pintarPlantillas },
   tipos: { titulo: () => 'Categorías', pintar: pintarTipos },
+  categoria: { titulo: () => { const t = M.tipo(E.verCat); return t ? `${M.iconoSeguro(t.icono)} ${t.nombre}` : ''; }, pintar: pintarCategoria },
   tipo: { titulo: () => (E.tipoNuevo ? 'Nueva categoría' : (E.tipoEdit && E.tipoEdit.nombre) || 'Categoría'), pintar: pintarTipo, guarda: 'tipo' },
   ayuda: { titulo: () => 'Ayuda', pintar: () => {} }
 };
@@ -478,7 +480,12 @@ async function accion(a, el) {
     case 'usar-plantilla': return usarPlantilla(el.dataset.id);
     case 'en-blanco': { const t = M.tipo(E.elegirTipoId); empezarEdicion(borrador(t, E.dia), 'registro', true); return irEnLugar(pantallaDe(t)); }
     case 'gestionar-tipo': return editarTipo(M.tipo(el.dataset.id), false);
-    case 'nueva-plantilla': return nuevaPlantilla();
+    case 'nueva-plantilla': return nuevaPlantilla(el.dataset.id);
+    case 'lista-modo': E.listaModo = el.dataset.m; return pintarLista();
+    case 'ver-cat': E.verCat = el.dataset.id; E.limiteCat = 100; return irA('categoria');
+    case 'mas-cat': E.limiteCat += 100; return pintarCategoria();
+    case 'cat-anadir': E.dia = M.hoy(); return nuevoRegistro(E.verCat, M.hoy());
+    case 'usar-hoy': { const p = DB.get(el.dataset.id); const t = p && M.tipo(p.tipoId); if (!t) return; E.dia = M.hoy(); empezarEdicion(borrador(t, M.hoy(), p), 'registro', true); return irA(pantallaDe(t)); }
     case 'editar-plantilla': { const p = DB.get(el.dataset.id); if (!p) return; empezarEdicion(p, 'plantilla', false); return irA(pantallaDe(M.tipo(p.tipoId))); }
     case 'borrar-plantilla': return borrarPlantilla(el.dataset.id);
     // listas
@@ -572,7 +579,7 @@ $('#f-notion').addEventListener('change', e => { const f = e.target.files[0]; e.
 // ---------- bloqueo al volver tras 5 minutos ----------
 let ocultaDesde = 0;
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { ocultaDesde = Date.now(); return; }
+  if (document.hidden) { ocultaDesde = Date.now(); if (App.listo) Diag.testigo(); return; }
   if (DB.cifrado() && ocultaDesde && Date.now() - ocultaDesde > 5 * 60 * 1000) location.reload();
   ocultaDesde = 0;
 });
@@ -581,6 +588,22 @@ document.addEventListener('visibilitychange', () => {
 async function iniciar() {
   App.ajustes.tema = localStorage.getItem(TEMA) || (() => { try { return JSON.parse(localStorage.getItem('experiencia-ajustes')).tema; } catch (e) { return ''; } })() || 'auto';
   aplicarTema();
+  // Archivos de versiones distintas: se borra la caché de la app y se recarga una vez
+  const mal = Diag.mezclados();
+  if (mal.length) {
+    if (!sessionStorage.getItem('exp-reparar')) {
+      sessionStorage.setItem('exp-reparar', '1');
+      try {
+        for (const k of await caches.keys()) if (k.startsWith('experiencia-')) await caches.delete(k);
+        for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister();
+      } catch (e) { /* sin service worker */ }
+      location.reload();
+      return;
+    }
+    document.body.innerHTML = '<p style="padding:20px">La app está a medio actualizar (archivos: ' + mal.join(', ') + '). No se ha tocado ningún dato. Comprueba que subiste todos los archivos a GitHub, espera unos minutos y vuelve a abrirla con conexión.</p>';
+    return;
+  }
+  sessionStorage.removeItem('exp-reparar');
   try {
     if (Bloqueo.activo()) DB.usarClave(await Bloqueo.pedir());
     await DB.iniciar();
@@ -591,7 +614,8 @@ async function iniciar() {
   await cargarAjustes();
   if (DB.cifrado() && await DB.hayEnClaro()) await DB.cifrarTodo(DB.clave()); // por si se cortó al activar el cifrado
   await asegurarTipos();
-  DB.alCambiar(() => { pintarNube(); Sync.programar(); });
+  await Diag.alAbrir();
+  DB.alCambiar(() => { pintarNube(); Sync.programar(); Diag.testigo(1000); });
   Sync.alCambiar(pintarNube);
   history.replaceState({ n: 1 }, '');
   App.listo = true;
@@ -612,3 +636,4 @@ if ('serviceWorker' in navigator) {
 }
 
 iniciar();
+

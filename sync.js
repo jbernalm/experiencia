@@ -204,3 +204,5 @@ const Sync = (() => {
   return { ahora, probar, restaurar, programar, configurado, alCambiar, leerCripto, guardarCripto, verificarCifrado, llamar,
     get enCurso() { return enCurso; }, get estado() { return estado; } };
 })();
+
+(self.EXP_V = self.EXP_V || {}).sync = 'v4';

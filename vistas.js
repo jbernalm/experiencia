@@ -5,11 +5,17 @@
 function pintarLista() {
   const sec = $('#p-lista');
   if (!sec.dataset.listo) {
-    sec.innerHTML = `<div class="buscar"><input type="search" id="busca" placeholder="Buscar título, autor, notas…" autocomplete="off"></div>
-      <div class="chips" id="chips-lista"></div><div id="res-lista"></div>`;
+    sec.innerHTML = `<div class="segmentos" id="modo-lista" style="margin-bottom:10px"></div>
+      <div id="lista-todo"><div class="buscar"><input type="search" id="busca" placeholder="Buscar título, autor, notas…" autocomplete="off"></div>
+      <div class="chips" id="chips-lista"></div><div id="res-lista"></div></div><div id="lista-diario"></div>`;
     sec.dataset.listo = '1';
     $('#busca').addEventListener('input', e => { E.busca = e.target.value; E.limiteLista = 200; pintarResLista(); });
   }
+  $('#modo-lista').innerHTML = [['todo', '☰ Todos los registros'], ['diario', '🔁 Diario por categoría']]
+    .map(([k, n]) => `<button data-accion="lista-modo" data-m="${k}" class="${E.listaModo === k ? 'activo' : ''}">${n}</button>`).join('');
+  $('#lista-todo').hidden = E.listaModo === 'diario';
+  $('#lista-diario').hidden = E.listaModo !== 'diario';
+  if (E.listaModo === 'diario') return pintarDiarioCats();
   const regs = DB.todos('registro');
   const g = o => M.grupo(M.tipo(o.tipoId));
   const cuenta = id => regs.filter(o => o.tipoId === id).length;
@@ -43,6 +49,82 @@ function pintarResLista() {
   if (l.length > E.limiteLista) h += `<div class="fila-btn"><button class="btn ancho" data-accion="mas-lista">Mostrar más (${l.length - E.limiteLista})</button></div>`;
   res.innerHTML = h;
   Imagenes.pintar(res);
+}
+
+// ---------- registros → diario por categoría ----------
+// Resumen corto de una lista de registros de una categoría diaria («12,5 km», «3,5 h»…)
+function resumenDiario(t, l) {
+  const fm = M.formato(t);
+  if (fm === 'natacion') { const m = l.reduce((a, o) => a + (Number(o.metros && o.metros.total) || 0), 0); return m ? `${corto(m / 1000)} km nadados` : ''; }
+  if (fm === 'distancia') { const k = l.reduce((a, o) => a + (Number(o.km) || 0), 0); return k ? `${corto(k)} km` : ''; }
+  if (fm === 'ejercicios') return '';
+  const min = l.reduce((a, o) => a + (Number(o.duracion) || Number(num(o.valores && o.valores.duracion)) || 0), 0);
+  return min ? `${horas(min)} h` : '';
+}
+const registrosDe = id => DB.todos('registro').filter(o => o.tipoId === id).sort((a, b) => (b.fecha || '').localeCompare(a.fecha || '') || (b.creado || 0) - (a.creado || 0));
+
+function pintarDiarioCats() {
+  const anio = String(new Date().getFullYear());
+  const filas = M.tipos('diario').map(t => {
+    const l = registrosDe(t.id);
+    const deAnio = l.filter(o => o.fecha && o.fecha.startsWith(anio));
+    const res = resumenDiario(t, deAnio);
+    const ult = l.find(o => o.fecha);
+    const np = plantillasDe(t.id).length;
+    return `<div class="tarjeta" data-accion="ver-cat" data-id="${esc(t.id)}"><div class="mini" style="--c:${M.colorSeguro(t.color)};height:50px">${esc(M.iconoSeguro(t.icono))}</div><div class="txt">
+      <div class="t1">${esc(t.nombre)}</div>
+      <div class="t2">${deAnio.length} en ${anio}${res ? ' · ' + esc(res) : ''}${ult ? ' · último ' + M.corta(ult.fecha) : ''}</div>
+      <div class="t3">${l.length === 1 ? '1 registro' : l.length + ' registros'}${t.fijo ? '' : ` · ${np === 1 ? '1 precargado' : np + ' precargados'}`}</div></div><span class="flecha-der">›</span></div>`;
+  });
+  const ds = M.tipos('diario');
+  $('#lista-diario').innerHTML = `<div class="grupo-cab">🔁 Entrenamientos</div><div class="lista">${filas.filter((_, i) => ds[i].entreno).join('') || '<div class="vacio">Ninguno.</div>'}</div>
+    <div class="grupo-cab">🔁 Otros</div><div class="lista">${filas.filter((_, i) => !ds[i].entreno).join('') || '<div class="vacio">Ninguno.</div>'}</div>
+    <div class="fila-btn"><button class="btn ancho" data-accion="nuevo-tipo" data-g="diario">＋ Nueva categoría diaria</button></div>`;
+}
+
+// Una categoría diaria: resumen, sus precargados y su historial
+function pintarCategoria() {
+  const t = M.tipo(E.verCat);
+  const sec = $('#p-categoria');
+  if (!t) { sec.innerHTML = '<div class="vacio">Esta categoría ya no existe.</div>'; return; }
+  const anio = String(new Date().getFullYear());
+  const l = registrosDe(t.id);
+  const deAnio = l.filter(o => o.fecha && o.fecha.startsWith(anio));
+  const res = resumenDiario(t, deAnio);
+  const ult = l.find(o => o.fecha);
+  const c = M.colorSeguro(t.color);
+  let h = `<div class="cifras" style="margin-bottom:12px">
+      <div class="cifra" style="--c:${c}"><b>${deAnio.length}</b><span>En ${anio}</span></div>
+      ${res ? `<div class="cifra" style="--c:${c}"><b>${esc(res.split(' ')[0])}</b><span>${esc(res.split(' ').slice(1).join(' '))} en ${anio}</span></div>` : ''}
+      <div class="cifra" style="--c:${c}"><b>${l.length}</b><span>Siempre</span></div>
+      ${ult ? `<div class="cifra" style="--c:${c}"><b>${M.corta(ult.fecha).slice(0, 5)}</b><span>Último</span></div>` : ''}</div>
+    <div class="fila-btn"><button class="btn primario ancho" data-accion="cat-anadir">＋ Añadir hoy</button></div>`;
+  if (!t.fijo) {
+    const ps = plantillasDe(t.id);
+    h += `<div class="grupo-cab">${t.entreno ? 'Entrenamientos precargados' : 'Precargados'}</div>
+      <div class="lista">${ps.map(p => `<div class="campo-fila"><div class="arriba"><span class="pl-nombre" data-accion="editar-plantilla" data-id="${esc(p.id)}"><b>${esc(p.nombre)}</b><small>${esc(M.detalles(p))}</small></span>
+        <button type="button" class="b-x" data-accion="usar-hoy" data-id="${esc(p.id)}" aria-label="Usar hoy" title="Apuntarlo hoy">▶</button>
+        <button type="button" class="b-x" data-accion="editar-plantilla" data-id="${esc(p.id)}" aria-label="Editar">✏️</button>
+        <button type="button" class="b-x" data-accion="borrar-plantilla" data-id="${esc(p.id)}" aria-label="Borrar">✕</button></div></div>`).join('')
+        || '<div class="vacio">Todavía no hay ninguno. Guarda aquí los que repites (por ejemplo, «Técnica 2000» o «Pierna»).</div>'}</div>
+      <div class="fila-btn"><button class="btn ancho" data-accion="nueva-plantilla" data-id="${esc(t.id)}">＋ ${t.entreno ? 'Entrenamiento precargado' : 'Precargado'}</button></div>`;
+  }
+  h += `<div class="grupo-cab">Historial</div>`;
+  if (!l.length) h += '<div class="vacio">Todavía no has apuntado nada.</div>';
+  else {
+    let g = '';
+    l.slice(0, E.limiteCat).forEach(o => {
+      const d = o.fecha ? M.deIso(o.fecha) : null;
+      const k = d ? `${M.mayus(M.MESES[d.getMonth()])} de ${d.getFullYear()}` : 'Sin fecha';
+      if (k !== g) { if (g) h += '</div>'; g = k; h += `<div class="grupo">${k}</div><div class="lista">`; }
+      h += tarjeta(o, { fecha: true });
+    });
+    h += '</div>';
+    if (l.length > E.limiteCat) h += `<div class="fila-btn"><button class="btn ancho" data-accion="mas-cat">Mostrar más (${l.length - E.limiteCat})</button></div>`;
+  }
+  h += `<div class="fila-btn"><button class="btn ancho" data-accion="gestionar-tipo" data-id="${esc(t.id)}">⚙️ Editar la categoría</button></div>`;
+  sec.innerHTML = h;
+  Imagenes.pintar(sec);
 }
 
 // ---------- listas: en proceso y pendientes (solo categorías puntuales) ----------
@@ -204,3 +286,5 @@ function detalleCategoria(t, l, periodos, enPeriodo, A) {
   }
   return h;
 }
+
+(self.EXP_V = self.EXP_V || {}).vistas = 'v4';

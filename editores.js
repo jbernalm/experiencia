@@ -380,8 +380,8 @@ function usarPlantilla(id) {
   irEnLugar(pantallaDe(t));
 }
 
-function nuevaPlantilla() {
-  const t = E.tipoEdit && DB.get(E.tipoEdit.id);
+function nuevaPlantilla(tipoId) {
+  const t = tipoId ? M.tipo(tipoId) : E.tipoEdit && DB.get(E.tipoEdit.id);
   if (!t) return aviso('Guarda primero la categoría.');
   const o = borrador(t, '');
   delete o.fecha; delete o.imagen;
@@ -395,7 +395,7 @@ async function borrarPlantilla(id) {
   const p = DB.get(id);
   if (!p || !(await confirmar('¿Borrar este precargado?', esc(p.nombre), 'Borrar', 'peligro'))) return;
   await DB.borrar(id);
-  pintarTipo();
+  mostrar();
 }
 
 async function guardarComoPlantilla() {
@@ -539,3 +539,5 @@ async function borrarTipo() {
   history.back();
   aviso('Categoría borrada');
 }
+
+(self.EXP_V = self.EXP_V || {}).editores = 'v4';

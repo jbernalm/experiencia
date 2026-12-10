@@ -241,3 +241,5 @@ const Modelo = (() => {
     otrosMetros, ejerciciosTexto, miles, normalizar, textoBusqueda
   };
 })();
+
+(self.EXP_V = self.EXP_V || {}).modelo = 'v4';

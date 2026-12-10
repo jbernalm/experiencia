@@ -42,11 +42,15 @@ function pintarAjustes() {
       <div class="fila-btn"><button class="btn" data-accion="exportar">Exportar</button><button class="btn" data-accion="importar">Importar</button></div></div>
     <div class="bloque"><h3>Datos del móvil</h3><p id="espacio">${DB.todos('registro').length} registros y ${DB.todos('pendiente').length} en tus listas.</p>
       <button class="btn peligro ancho" data-accion="borrar-todo">Borrar todos los datos del móvil</button></div>
+    <details class="bloque" id="diag"><summary><b>Diagnóstico del almacenamiento</b></summary><div id="diag-txt"><p>Cargando…</p></div>
+      <div class="fila-btn"><button class="btn" data-accion="diag-probar">Probar guardado</button></div></details>
     <div class="bloque"><button class="fila-ir" data-accion="ir-ayuda">Ayuda</button></div>
     <div class="version" id="version"></div>`;
+  let urlAntes = App.ajustes.url;
   $('#a-url').addEventListener('change', e => {
     const nueva = e.target.value.trim();
-    const antes = App.ajustes.url;
+    const antes = urlAntes;
+    urlAntes = nueva;
     App.ajustes.url = nueva;
     App.guardarAjustes();
     pintarNube();
@@ -59,9 +63,12 @@ function pintarAjustes() {
     if (App.ajustes.clave && App.ajustes.clave.length < 16) aviso('La clave tiene que tener 16 caracteres o más (la misma que pusiste en el script).', 5000);
     else if (App.ajustes.url && App.ajustes.clave) comprobarHoja(false);
   });
+  // Se guarda mientras se escribe (sin esperar a salir del campo), para no perderlo si se cierra la app
+  ['url', 'clave'].forEach(k => $('#a-' + k).addEventListener('input', e => { App.ajustes[k] = e.target.value.trim(); App.guardarAjustes(); }));
   $('#a-auto').addEventListener('change', e => { App.ajustes.auto = e.target.checked; App.guardarAjustes(); if (e.target.checked) Sync.programar(500); });
   pintarEstadoSync();
   pintarVersion();
+  Diag.pintar();
   if (cif) pintarHuella();
   if (navigator.storage && navigator.storage.estimate) {
     navigator.storage.estimate().then(s => { const p = $('#espacio'); if (p && s.usage) p.textContent += ` Ocupan unos ${(s.usage / 1048576).toLocaleString('es-ES', { maximumFractionDigits: 1 })} MB.`; });
@@ -175,8 +182,8 @@ async function ofrecerCifrado() {
     <p>Puedes cifrar todo lo que guardas: en este móvil, en la hoja de Google y en las portadas de Drive. Solo se podrá leer con tu <b>frase de cifrado</b> o con un <b>PIN</b> de 6 cifras, que la app pedirá al abrirse.</p>
     <p>Si olvidas la frase, nadie podrá recuperar los datos.</p>
     <div class="modal-botones"><button class="btn" data-r="luego">Más tarde</button><button class="btn primario" data-r="si">Activar ahora</button></div>`);
+  localStorage.setItem('exp-asistente', 'pospuesto'); // no vuelve a salir aunque se cancele a medias
   if (r.v === 'si') return activarCifrado();
-  localStorage.setItem('exp-asistente', 'pospuesto');
   if (r.v === 'luego') aviso('Puedes activarlo cuando quieras en Ajustes → Seguridad.', 4000);
 }
 
@@ -362,6 +369,20 @@ async function asegurarTipos() {
     }));
   }
   if (primeraV3) { App.ajustes.tiposV3 = true; App.guardarAjustes(); }
+  await repararIconos();
+}
+
+// Categorías que se quedaron con ⭐ (o sin icono): se les devuelve el suyo por id o por nombre
+async function repararIconos() {
+  const porNombre = new Map();
+  M.TIPOS_INICIALES.forEach(t0 => [t0.nombre, t0.plural, t0.notion].forEach(k => { if (k) porNombre.set(M.normalizar(k), t0); }));
+  const arreglos = [];
+  DB.todos('tipo').forEach(t => {
+    if (t.icono && t.icono !== '⭐' && t.icono !== '⭐️') return;
+    const t0 = M.TIPOS_INICIALES.find(x => x.id === t.id) || [t.nombre, t.plural, t.notion].map(k => k && porNombre.get(M.normalizar(k))).find(Boolean);
+    if (t0 && t0.icono !== t.icono) arreglos.push(Object.assign(clonar(t), { icono: t0.icono }));
+  });
+  if (arreglos.length) await DB.guardar(arreglos);
 }
 
 // ---------- Notion ----------
@@ -386,7 +407,8 @@ async function importarNotion(archivo) {
     <div class="modal-botones"><button class="btn" data-r="no">Cancelar</button>${hay ? '<button class="btn primario" data-r="si">Importar</button>' : ''}</div>`);
   if (res.v !== 'si') return;
   aviso('Importando…', 20000);
-  await Notion.aplicar(plan);
+  try { await Notion.aplicar(plan); } catch (e) { aviso('No se pudo guardar la importación en el móvil: ' + e.message, 8000); return; }
+  Diag.testigo();
   E.mes = null;
   mostrar();
   pintarNube();
@@ -476,6 +498,7 @@ async function borrarTodo() {
 // ---------- acciones de ajustes ----------
 async function accionAjustes(a, el) {
   switch (a) {
+    case 'diag-probar': return Diag.probar();
     case 'tema':
       App.ajustes.tema = el.dataset.t; App.guardarAjustes(); aplicarTema();
       $$('[data-accion="tema"]').forEach(b => b.classList.toggle('activo', b.dataset.t === App.ajustes.tema));
@@ -501,3 +524,5 @@ async function accionAjustes(a, el) {
     case 'bloquear': return location.reload();
   }
 }
+
+(self.EXP_V = self.EXP_V || {}).ajustes = 'v4';

@@ -1,15 +1,20 @@
 // Experiencia · funcionamiento sin conexión
 // En cada cambio de la app hay que subir VERSION (v1, v2, v3…).
-const VERSION = 'v3';
+const VERSION = 'v4';
 const CACHE = 'experiencia-' + VERSION;
 const ARCHIVOS = [
   './', './index.html', './styles.css', './cripto.js', './db.js', './modelo.js', './imagenes.js', './sync.js', './notion.js',
-  './bloqueo.js', './vistas.js', './editores.js', './ajustes.js', './app.js',
+  './bloqueo.js', './vistas.js', './editores.js', './ajustes.js', './diag.js', './app.js',
   './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png'
 ];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARCHIVOS.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
+  // Se piden con ?v= para que GitHub no devuelva ninguna copia antigua de un archivo
+  e.waitUntil(caches.open(CACHE).then(c => Promise.all(ARCHIVOS.map(async u => {
+    const r = await fetch(new Request(u + '?v=' + VERSION, { cache: 'reload' }));
+    if (!r.ok) throw new Error('Falta ' + u);
+    await c.put(u, r);
+  }))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {

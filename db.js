@@ -234,6 +234,12 @@ const DB = (() => {
     await fin(t);
   }
   async function contarCola() { return req(db.transaction('cola').objectStore('cola').count()); }
+  // Lo que hay de verdad guardado en el móvil (para el diagnóstico)
+  async function contarGuardados() {
+    const t = db.transaction(['datos', 'imagenes']);
+    const [d, i] = await Promise.all([req(t.objectStore('datos').count()), req(t.objectStore('imagenes').count())]);
+    return { datos: d, imagenes: i };
+  }
 
   // ----- todo -----
   async function vaciar() {
@@ -267,6 +273,8 @@ const DB = (() => {
     iniciar, uid, todos, get, guardar, borrar, encolar,
     guardarImagen, imagen, crudaImagen, todasImagenes, estadoImagenes, marcarSubida, marcarTodasSinSubir, idsImagenes, soltarImagen,
     cola, quitarDeCola, contarCola, vaciar, reemplazar, alCambiar,
-    usarClave, clave, cifrado, cifrarTodo, hayEnClaro
+    usarClave, clave, cifrado, cifrarTodo, hayEnClaro, contarGuardados
   };
 })();
+
+(self.EXP_V = self.EXP_V || {}).db = 'v4';

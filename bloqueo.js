@@ -130,3 +130,5 @@ const Bloqueo = (() => {
 
   return { K, leer, guardar, activo, pedir, MAX_FALLOS };
 })();
+
+(self.EXP_V = self.EXP_V || {}).bloqueo = 'v4';
