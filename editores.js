@@ -540,4 +540,4 @@ async function borrarTipo() {
   aviso('Categoría borrada');
 }
 
-(self.EXP_V = self.EXP_V || {}).editores = 'v4';
+(self.EXP_V = self.EXP_V || {}).editores = 'v5';

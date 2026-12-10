@@ -20,6 +20,7 @@ function pintarAjustes() {
         <div class="fila-btn"><button class="btn" data-accion="cambiar-pin">Cambiar el PIN</button><button class="btn" data-accion="cambiar-frase">Cambiar la frase</button></div>
         <div id="huella-fila"></div>
         <button class="btn ancho" data-accion="bloquear">🔒 Bloquear ahora</button>
+        <button class="btn ancho" data-accion="desactivar-cifrado">🔓 Desactivar el cifrado</button>
         <p>Si olvidas el PIN, puedes entrar con la frase. <b>Si olvidas la frase, no hay forma de recuperar los datos.</b></p></div>`
     : `<div class="bloque"><h3>🔓 Seguridad</h3>
         <p>Tus datos están sin cifrar${Sync.configurado() ? ', también en la hoja de Google' : ''}. Al activar el cifrado, solo se podrán leer con tu frase o con un PIN de 6 cifras, y la app pedirá el PIN al abrirse.</p>
@@ -134,7 +135,12 @@ async function comprobarHoja(manual) {
     const enMovil = DB.todos('registro').length + DB.todos('pendiente').length;
     if (manual) aviso(`Conectado con la hoja «${r.hoja}» ✔${r.cripto ? ' (cifrada)' : ''}`);
     if (r.cripto && !DB.cifrado()) {
-      if (await confirmar('Esta hoja está cifrada', 'Para usarla, escribe tu frase de cifrado. Lo que hay en este móvil se sustituirá por lo que hay en la hoja.', 'Escribir la frase')) await unirseAHojaCifrada();
+      const q = await modal(`<h3>Esta hoja está cifrada</h3><p>Sus datos solo se pueden leer con tu frase de cifrado.</p>
+        <p><b>Dejarla sin cifrar:</b> con tu frase, la app ${enMovil ? 'envía lo que hay en este móvil a la hoja' : 'trae tus datos al móvil'} y deja la hoja legible, sin PIN.</p>
+        <p><b>Seguir con el cifrado:</b> con tu frase y un PIN nuevo; lo de este móvil se sustituye por lo de la hoja.</p>
+        <div class="modal-botones"><button class="btn" data-r="no">Ahora no</button><button class="btn" data-r="cifrado">Seguir cifrada</button><button class="btn primario" data-r="claro">Dejarla sin cifrar</button></div>`);
+      if (q.v === 'cifrado') await unirseAHojaCifrada();
+      else if (q.v === 'claro') await quitarCifradoDeHoja(!enMovil);
       return;
     }
     const hayEnHoja = r.cripto ? cifradas : enClaro;
@@ -224,6 +230,7 @@ async function activarCifrado() {
     } catch (e) { drive = 'No se pudo enviar a Drive ahora (' + e.message + '). Se enviará más tarde.'; }
   }
   aviso('Cifrado activado ✔', 2500);
+  Diag.testigo(); // la conexión con la hoja ya no se guarda fuera de lo cifrado
   mostrar();
   await modal(`<h3>Cifrado activado ✔</h3>
     <p>Desde ahora la app pedirá el PIN al abrirse.${drive ? ' ' + esc(drive) : ''}</p>
@@ -261,6 +268,71 @@ async function unirseAHojaCifrada() {
   App.ajustes.criptoUrl = App.ajustes.url;
   await App.guardarAjustes();
   await restaurar(true);
+  Diag.testigo();
+}
+
+// ---------- desactivar el cifrado ----------
+// Desde Ajustes → Seguridad (el móvil está cifrado)
+async function desactivarCifrado() {
+  const r = await modal(`<h3>Desactivar el cifrado</h3><p>La hoja de Google volverá a tener columnas legibles y la app dejará de pedir el PIN. Quien entre en tu cuenta de Google o use tu móvil desbloqueado podrá leer tus datos.</p>
+    ${Sync.configurado() ? '<p>Hace falta conexión y el <b>Codigo.gs v4</b> en la hoja.</p>' : ''}${campoSecreto('frase', 'Tu frase de cifrado', false, 'autofocus')}
+    <div class="modal-botones"><button class="btn" data-r="no">Cancelar</button><button class="btn peligro" data-r="si">Desactivar</button></div>`);
+  if (r.v !== 'si') return;
+  aviso('Comprobando…', 20000);
+  try { await Cripto.abrir(Bloqueo.leer(Bloqueo.K.frase), r.datos.frase || '', false); } catch (e) { return aviso('La frase no es correcta. No se ha cambiado nada.', 5000); }
+  await terminarSinCifrado();
+}
+
+// Desde «Esta hoja está cifrada» (el móvil no lo está): con la frase de la hoja
+async function quitarCifradoDeHoja(traerDatos) {
+  let sobre;
+  try { sobre = await Sync.leerCripto(); } catch (e) { return aviso(e.message, 5000); }
+  if (!sobre) return aviso('La hoja no tiene cifrado.');
+  const r = await modal(`<h3>Frase de cifrado</h3><p>Escribe la frase que elegiste al activar el cifrado. Con ella se ${traerDatos ? 'leen tus datos de la hoja y se' : ''} deja la hoja sin cifrar.</p>${campoSecreto('frase', 'Frase', false, 'autofocus')}
+    <div class="modal-botones"><button class="btn" data-r="no">Cancelar</button><button class="btn primario" data-r="si">Seguir</button></div>`);
+  if (r.v !== 'si') return;
+  aviso('Comprobando…', 20000);
+  let dek;
+  try { dek = await Cripto.abrir(sobre, r.datos.frase || '', false); } catch (e) { return aviso('Frase incorrecta. No se ha cambiado nada.', 5000); }
+  if (traerDatos) {
+    await DB.vaciar();
+    DB.usarClave(dek);
+    try {
+      aviso('Bajando tus datos de la hoja…', 60000);
+      await Sync.restaurar((h, t) => { if (t) aviso(`Bajando portadas: ${h} de ${t}…`, 60000); });
+    } catch (e) { DB.usarClave(null); return aviso('No se pudieron bajar los datos: ' + e.message, 7000); }
+    await asegurarTipos();
+  }
+  await terminarSinCifrado();
+}
+
+// Descifra lo del móvil, quita el cifrado de la hoja y lo reenvía todo legible
+async function terminarSinCifrado() {
+  aviso('Descifrando los datos del móvil…', 60000);
+  try { await DB.descifrarTodo(); } catch (e) { return aviso('No se pudieron descifrar los datos: ' + e.message, 7000); }
+  [Bloqueo.K.frase, Bloqueo.K.pin, Bloqueo.K.huella, Bloqueo.K.fallos].forEach(k => localStorage.removeItem(k));
+  localStorage.setItem('exp-asistente', 'hecho');
+  App.ajustes.criptoUrl = '';
+  await App.guardarAjustes();
+  let enHoja = '';
+  if (Sync.configurado()) {
+    try {
+      aviso('Quitando el cifrado de la hoja…', 60000);
+      await Sync.llamar({ accion: 'quitarCifrado' });
+      await DB.encolar(DB.todos().map(o => o.id));
+      await DB.marcarTodasSinSubir();
+      enHoja = ' Enviando todo a la hoja, ya legible.';
+      Sync.programar(300);
+    } catch (e) {
+      enHoja = /desconocida/i.test(e.message)
+        ? ' Falta la hoja: pega en ella el Codigo.gs v4, publica una versión nueva y vuelve a pulsar «Probar» en Ajustes.'
+        : ' La hoja sigue cifrada (' + e.message + '): vuelve a pulsar «Probar» en Ajustes cuando haya conexión.';
+    }
+  }
+  Diag.testigo();
+  E.mes = null; E.dia = M.hoy();
+  mostrar(); pintarNube();
+  aviso('Cifrado desactivado ✔.' + enHoja, 9000);
 }
 
 async function cambiarPin() {
@@ -514,6 +586,7 @@ async function accionAjustes(a, el) {
     case 'importar-notion': return $('#f-notion').click();
     case 'borrar-todo': return borrarTodo();
     case 'activar-cifrado': return activarCifrado();
+    case 'desactivar-cifrado': return desactivarCifrado();
     case 'cambiar-pin': return cambiarPin();
     case 'cambiar-frase': return cambiarFrase();
     case 'huella-on': return activarHuella();
@@ -525,4 +598,4 @@ async function accionAjustes(a, el) {
   }
 }
 
-(self.EXP_V = self.EXP_V || {}).ajustes = 'v4';
+(self.EXP_V = self.EXP_V || {}).ajustes = 'v5';

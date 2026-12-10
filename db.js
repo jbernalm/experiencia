@@ -114,6 +114,23 @@ const DB = (() => {
     await fin(t);
   }
 
+  // Quita el cifrado: vuelve a guardar todo en claro y olvida la clave
+  async function descifrarTodo() {
+    if (!dek) return;
+    const t0 = db.transaction(['datos', 'imagenes', 'cola']);
+    const [d, i, c] = await Promise.all(['datos', 'imagenes', 'cola'].map(s => req(t0.objectStore(s).getAll())));
+    const nd = [], ni = [], nc = [];
+    for (const r of d) nd.push(r.c ? await abrirSello('datos', r) : r);
+    for (const r of c) nc.push(r.c ? await abrirSello('cola', r) : r);
+    for (const r of i) ni.push(r.b ? await abrirImagen(r) : r);
+    const t = db.transaction(['datos', 'imagenes', 'cola'], 'readwrite');
+    nd.forEach(r => t.objectStore('datos').put(r));
+    nc.forEach(r => t.objectStore('cola').put(r));
+    ni.forEach(r => t.objectStore('imagenes').put(r));
+    await fin(t);
+    dek = null;
+  }
+
   function uid() {
     if (crypto.randomUUID) return crypto.randomUUID().replace(/-/g, '').slice(0, 16);
     return (Date.now().toString(36) + Math.random().toString(36).slice(2, 10)).slice(0, 16);
@@ -273,8 +290,8 @@ const DB = (() => {
     iniciar, uid, todos, get, guardar, borrar, encolar,
     guardarImagen, imagen, crudaImagen, todasImagenes, estadoImagenes, marcarSubida, marcarTodasSinSubir, idsImagenes, soltarImagen,
     cola, quitarDeCola, contarCola, vaciar, reemplazar, alCambiar,
-    usarClave, clave, cifrado, cifrarTodo, hayEnClaro, contarGuardados
+    usarClave, clave, cifrado, cifrarTodo, descifrarTodo, hayEnClaro, contarGuardados
   };
 })();
 
-(self.EXP_V = self.EXP_V || {}).db = 'v4';
+(self.EXP_V = self.EXP_V || {}).db = 'v5';

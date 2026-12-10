@@ -5,7 +5,7 @@
 'use strict';
 
 const Diag = (() => {
-  const VERSION = 'v4';
+  const VERSION = 'v5';
   const ARCHIVOS = ['cripto', 'db', 'modelo', 'imagenes', 'sync', 'notion', 'bloqueo', 'vistas', 'editores', 'ajustes', 'diag', 'app'];
   const LS = 'exp-testigo', CACHE = 'exp-testigo', URLT = './__testigo__';
   let ultimaPerdida = null;
@@ -27,8 +27,11 @@ const Diag = (() => {
     clearTimeout(tTestigo);
     tTestigo = setTimeout(async () => {
       const ant = (await leerCache()) || {};
-      const m = { n: cuenta(), t: Date.now(), cif: DB.cifrado(), url: !!App.ajustes.url, perdida: ant.perdida || null };
-      try { localStorage.setItem(LS, JSON.stringify(m)); } catch (e) { /* lleno */ }
+      const a = App.ajustes;
+      // Sin cifrado, la conexión con la hoja también va aquí (igual de legible que en localStorage) para poder restaurar si el móvil lo borra
+      const conex = !DB.cifrado() && a.url && a.clave ? { url: a.url, clave: a.clave } : null;
+      const m = { n: cuenta(), t: Date.now(), cif: DB.cifrado(), url: !!a.url, conex, perdida: ant.perdida || null };
+      try { localStorage.setItem(LS, JSON.stringify(Object.assign({}, m, { conex: null }))); } catch (e) { /* lleno */ }
       await escribirCache(m);
     }, espera);
   }
@@ -40,13 +43,20 @@ const Diag = (() => {
       ultimaPerdida = { antes: ca.n, cuando: ca.t, detectada: Date.now(), url: ca.url, cif: ca.cif };
       await escribirCache(Object.assign({}, ca, { n: 0, perdida: ultimaPerdida }));
       const f = new Date(ca.t);
-      await modal(`<h3>⚠️ El móvil ha borrado los datos de la app</h3>
+      localStorage.setItem('exp-asistente', 'pospuesto'); // que no salga el asistente encima
+      const r = await modal(`<h3>⚠️ El móvil ha borrado los datos de la app</h3>
         <p>La última vez había <b>${ca.n}</b> registros (${M.corta(M.iso(f))} a las ${M.pad(f.getHours())}:${M.pad(f.getMinutes())}). Al abrir ahora, el almacenamiento de la app estaba vacío${ca.url ? ', también la URL y la clave de Drive' : ''}${ca.cif ? ' y la frase y el PIN' : ''}.</p>
         <p>La app no borra nada por su cuenta: lo ha borrado el navegador o el sistema. Mira Ajustes → «Diagnóstico del almacenamiento» y manda una captura.</p>
-        ${ca.url ? '<p>Si tus datos estaban en Drive, vuelve a poner la URL y la clave y usa «Restaurar desde Drive».</p>' : ''}
-        <div class="modal-botones"><button class="btn primario" data-r="ok">Entendido</button></div>`);
+        ${ca.conex ? '<p>La conexión con tu hoja de Google se ha podido recuperar: puedes traer tus datos de Drive ahora.</p>' : ca.url ? '<p>Si tus datos estaban en Drive, vuelve a poner la URL y la clave y usa «Restaurar desde Drive».</p>' : ''}
+        <div class="modal-botones"><button class="btn" data-r="ok">Entendido</button>${ca.conex ? '<button class="btn primario" data-r="restaurar">Restaurar desde Drive</button>' : ''}</div>`);
+      if (ca.conex) {
+        App.ajustes.url = ca.conex.url; App.ajustes.clave = ca.conex.clave;
+        await App.guardarAjustes();
+        if (r.v === 'restaurar') return 'restaurar';
+      }
     } else if (ca && ca.perdida) ultimaPerdida = ca.perdida;
     testigo();
+    return '';
   }
 
   async function pintar() {
@@ -92,4 +102,4 @@ const Diag = (() => {
 
   return { VERSION, mezclados, testigo, alAbrir, pintar, probar };
 })();
-(self.EXP_V = self.EXP_V || {}).diag = 'v4';
+(self.EXP_V = self.EXP_V || {}).diag = 'v5';

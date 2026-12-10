@@ -1,7 +1,7 @@
 // Experiencia · núcleo: utilidades, navegación, calendario, añadir, acciones y arranque
 // (las vistas, los editores y los ajustes están en vistas.js, editores.js y ajustes.js)
 'use strict';
-(self.EXP_V = self.EXP_V || {}).app = 'v4';
+(self.EXP_V = self.EXP_V || {}).app = 'v5';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -614,13 +614,14 @@ async function iniciar() {
   await cargarAjustes();
   if (DB.cifrado() && await DB.hayEnClaro()) await DB.cifrarTodo(DB.clave()); // por si se cortó al activar el cifrado
   await asegurarTipos();
-  await Diag.alAbrir();
+  const trasPerdida = await Diag.alAbrir();
   DB.alCambiar(() => { pintarNube(); Sync.programar(); Diag.testigo(1000); });
   Sync.alCambiar(pintarNube);
   history.replaceState({ n: 1 }, '');
   App.listo = true;
   mostrar();
   pintarNube();
+  if (trasPerdida === 'restaurar') restaurar(true);
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   if (App.ajustes.auto && Sync.configurado()) setTimeout(() => Sync.ahora(), 1500);
   if (!Bloqueo.activo() && !localStorage.getItem('exp-asistente')) setTimeout(ofrecerCifrado, 900);

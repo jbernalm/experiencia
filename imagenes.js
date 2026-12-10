@@ -162,4 +162,4 @@ const Imagenes = (() => {
   return { crear, url, olvidar, pintar, aBase64, deBase64, leerPortapapeles, prepararZona };
 })();
 
-(self.EXP_V = self.EXP_V || {}).imagenes = 'v4';
+(self.EXP_V = self.EXP_V || {}).imagenes = 'v5';
