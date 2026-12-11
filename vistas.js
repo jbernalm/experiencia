@@ -7,7 +7,7 @@ function pintarLista() {
   if (!sec.dataset.listo) {
     sec.innerHTML = `<div class="segmentos" id="modo-lista" style="margin-bottom:10px"></div>
       <div id="lista-todo"><div class="buscar"><input type="search" id="busca" placeholder="Buscar título, autor, notas…" autocomplete="off"></div>
-      <div class="chips" id="chips-lista"></div><div id="res-lista"></div></div><div id="lista-diario"></div>`;
+      <label class="campo filtro-cat"><span>Categoría</span><select id="filtro-cat"></select></label><div id="res-lista"></div></div><div id="lista-diario"></div>`;
     sec.dataset.listo = '1';
     $('#busca').addEventListener('input', e => { E.busca = e.target.value; E.limiteLista = 200; pintarResLista(); });
   }
@@ -19,10 +19,10 @@ function pintarLista() {
   const regs = DB.todos('registro');
   const g = o => M.grupo(M.tipo(o.tipoId));
   const cuenta = id => regs.filter(o => o.tipoId === id).length;
-  const chips = [['todos', 'Todos', regs.length], ['g:puntual', '⭐ Puntual', regs.filter(o => g(o) === 'puntual').length], ['g:diario', '🔁 Diario', regs.filter(o => g(o) === 'diario').length]]
-    .concat(M.tipos().map(t => [t.id, `${M.iconoSeguro(t.icono)} ${M.plural(t)}`, cuenta(t.id)]).filter(c => c[2] || c[0] === E.filtroLista));
-  if (!chips.some(c => c[0] === E.filtroLista)) E.filtroLista = 'todos';
-  $('#chips-lista').innerHTML = chips.map(([k, n, c]) => `<button class="chip${E.filtroLista === k ? ' activo' : ''}" data-accion="filtro-lista" data-k="${esc(k)}">${esc(n)}<span class="n">${c}</span></button>`).join('');
+  const fijas = [['todos', 'Todas las categorías', regs.length], ['g:puntual', '⭐ Todo lo puntual', regs.filter(o => g(o) === 'puntual').length], ['g:diario', '🔁 Todo lo diario', regs.filter(o => g(o) === 'diario').length]];
+  const cats = catsOrdenadas(M.tipos(), cuenta, E.filtroLista);
+  if (![...fijas, ...cats].some(c => c[0] === E.filtroLista)) E.filtroLista = 'todos';
+  $('#filtro-cat').innerHTML = opcionesFiltro(fijas, cats, E.filtroLista);
   pintarResLista();
 }
 
@@ -49,6 +49,17 @@ function pintarResLista() {
   if (l.length > E.limiteLista) h += `<div class="fila-btn"><button class="btn ancho" data-accion="mas-lista">Mostrar más (${l.length - E.limiteLista})</button></div>`;
   res.innerHTML = h;
   Imagenes.pintar(res);
+}
+
+// Desplegable de categorías: primero las opciones fijas y después las categorías por orden alfabético
+function catsOrdenadas(ts, cuenta, sel) {
+  return ts.map(t => [t.id, `${M.iconoSeguro(t.icono)} ${M.plural(t)}`, cuenta(t.id), M.plural(t)])
+    .filter(c => c[2] || c[0] === sel)
+    .sort((a, b) => a[3].localeCompare(b[3], 'es', { sensitivity: 'base' }));
+}
+function opcionesFiltro(fijas, cats, sel) {
+  const op = ([k, n, c]) => `<option value="${esc(k)}"${k === sel ? ' selected' : ''}>${esc(n)} (${c})</option>`;
+  return fijas.map(op).join('') + (cats.length ? `<optgroup label="Categorías">${cats.map(op).join('')}</optgroup>` : '');
 }
 
 // ---------- registros → diario por categoría ----------
@@ -135,15 +146,15 @@ function pintarPendientes() {
   const ts = M.tipos('puntual');
   const cuenta = id => deEste.filter(o => o.tipoId === id).length;
   if (E.filtroPend !== 'todos' && !M.tipo(E.filtroPend)) E.filtroPend = 'todos';
-  const chips = [['todos', 'Todos', deEste.length]].concat(ts.map(t => [t.id, `${M.iconoSeguro(t.icono)} ${M.plural(t)}`, cuenta(t.id)]).filter(c => c[2] || c[0] === E.filtroPend));
+  const cats = catsOrdenadas(ts, cuenta, E.filtroPend);
   const l = deEste.filter(o => E.filtroPend === 'todos' || o.tipoId === E.filtroPend).sort((a, b) => a.creado - b.creado);
   const nProc = todos.filter(o => o.estado === 'proceso').length;
   const sec = $('#p-pendientes');
-  sec.innerHTML = `<div class="segmentos">${[['proceso', '▶ En proceso', nProc], ['pendiente', '🔖 Pendientes', todos.length - nProc]].map(([k, n, c]) => `<button data-accion="lista-estado" data-e="${k}" class="${est === k ? 'activo' : ''}">${n} (${c})</button>`).join('')}</div>
-    <div class="chips">${chips.map(([k, n, c]) => `<button class="chip${E.filtroPend === k ? ' activo' : ''}" data-accion="filtro-pend" data-k="${esc(k)}">${esc(n)}<span class="n">${c}</span></button>`).join('')}</div>
+  sec.innerHTML = `<div class="fila-btn"><button class="btn primario ancho" data-accion="nuevo-pendiente">＋ ${est === 'proceso' ? 'Añadir a «En proceso»' : 'Apuntar pendiente'}</button></div>
+    <div class="segmentos">${[['proceso', '▶ En proceso', nProc], ['pendiente', '🔖 Pendientes', todos.length - nProc]].map(([k, n, c]) => `<button data-accion="lista-estado" data-e="${k}" class="${est === k ? 'activo' : ''}">${n} (${c})</button>`).join('')}</div>
+    <label class="campo filtro-cat"><span>Categoría</span><select id="filtro-pend">${opcionesFiltro([['todos', 'Todas las categorías', deEste.length]], cats, E.filtroPend)}</select></label>
     <div class="lista">${l.map(o => tarjeta(o, { lado: `<button class="accion-lado" data-accion="hecho" data-id="${esc(o.id)}" aria-label="Ya lo he acabado">✔</button>` })).join('')
-      || `<div class="vacio">${est === 'proceso' ? 'Aquí va lo que estás leyendo, viendo, escuchando o jugando.' : 'Aquí puedes apuntar libros por leer, películas por ver, conciertos…'}</div>`}</div>
-    <div class="fila-btn"><button class="btn primario ancho" data-accion="nuevo-pendiente">＋ ${est === 'proceso' ? 'Añadir a «En proceso»' : 'Apuntar pendiente'}</button></div>`;
+      || `<div class="vacio">${est === 'proceso' ? 'Aquí va lo que estás leyendo, viendo, escuchando o jugando.' : 'Aquí puedes apuntar libros por leer, películas por ver, conciertos…'}</div>`}</div>`;
   $('#titulo').textContent = PANT.pendientes.titulo();
   Imagenes.pintar(sec);
 }
@@ -287,4 +298,4 @@ function detalleCategoria(t, l, periodos, enPeriodo, A) {
   return h;
 }
 
-(self.EXP_V = self.EXP_V || {}).vistas = 'v5';
+(self.EXP_V = self.EXP_V || {}).vistas = 'v6';

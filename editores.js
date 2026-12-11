@@ -157,9 +157,17 @@ async function usarImagen(blob) {
 }
 
 // ---------- editor de registros (formato «campos») ----------
+// Categorías a las que se puede pasar un elemento: mismo grupo y mismo formato, por orden alfabético
+const porNombre = (a, b) => (a.nombre || '').localeCompare(b.nombre || '', 'es', { sensitivity: 'base' });
+function categoriasAlternativas(t) { return M.tipos(M.grupo(t)).filter(x => M.formato(x) === M.formato(t)).sort(porNombre); }
+
 function cabEditor(t, o) {
   const desde = E.editModo === 'registro' && M.nombreDesde(o);
-  return `<div class="cab-tipo"><span class="etq" style="--c:${M.colorSeguro(t.color)}">${esc(M.iconoSeguro(t.icono))} ${esc(t.nombre)}</span>${M.grupo(t) === 'diario' ? '<span class="etq" style="--c:#888">🔁 Diario</span>' : ''}${E.editModo === 'plantilla' ? '<span class="etq" style="--c:#888">Precargado</span>' : ''}</div>
+  const alts = E.editModo === 'plantilla' ? [] : categoriasAlternativas(t);
+  const etq = alts.length > 1
+    ? `<label class="etq etq-sel" style="--c:${M.colorSeguro(t.color)}" title="Cambiar la categoría"><select data-cambiar-tipo aria-label="Categoría">${alts.map(x => `<option value="${esc(x.id)}"${x.id === t.id ? ' selected' : ''}>${esc(M.iconoSeguro(x.icono))} ${esc(x.nombre)}</option>`).join('')}</select> ▾</label>`
+    : `<span class="etq" style="--c:${M.colorSeguro(t.color)}">${esc(M.iconoSeguro(t.icono))} ${esc(t.nombre)}</span>`;
+  return `<div class="cab-tipo">${etq}${M.grupo(t) === 'diario' ? '<span class="etq" style="--c:#888">🔁 Diario</span>' : ''}${E.editModo === 'plantilla' ? '<span class="etq" style="--c:#888">Precargado</span>' : ''}</div>
     ${desde ? `<span class="desde">desde «${esc(desde)}»</span>` : ''}`;
 }
 
@@ -296,6 +304,17 @@ function alEscribir(e) {
 }
 
 // Deja el borrador listo para guardar (números, listas vacías fuera…). Devuelve null si está vacío.
+// Cambiar la categoría de lo que se está editando (libro → película…). Los valores se conservan:
+// los campos con el mismo nombre interno (título, autor, género…) siguen rellenos.
+function cambiarTipoEdicion(id) {
+  const o = E.edit, t = M.tipo(id);
+  if (!o || !t || id === o.tipoId) return;
+  $$('#p-editor [data-multi]').forEach(i => { if (i.value.trim()) anadirMulti(i, false); });
+  o.tipoId = id;
+  mostrar();
+  aviso(`Ahora es ${t.nombre.toLowerCase()}. Se guarda al pulsar «Guardar».`);
+}
+
 function limpiar(o, t) {
   const c = clonar(o);
   if (M.esEntreno(t)) {
@@ -503,8 +522,15 @@ function pintarTipo() {
       ${E.tipoNuevo ? '<p class="vacio" style="text-align:left;padding:0">Guarda la categoría para añadirle precargados.</p>' : ''}`;
   }
   h += `</div>
-    <div class="fila-btn">${E.tipoNuevo || t.fijo ? '' : '<button class="btn peligro" data-accion="borrar-tipo">🗑 Borrar categoría</button>'}</div>
-    <div class="barra-guardar"><button class="btn" data-accion="cancelar">Cancelar</button><button class="btn primario" data-accion="guardar-tipo">Guardar</button></div>`;
+    <div class="fila-btn">${E.tipoNuevo || t.fijo ? '' : '<button class="btn peligro" data-accion="borrar-tipo">🗑 Borrar categoría</button>'}</div>`;
+  // Ver lo que tiene asignado (arriba del todo)
+  if (!E.tipoNuevo) {
+    const nr = DB.todos('registro').filter(o => o.tipoId === t.id).length;
+    const np = DB.todos('pendiente').filter(o => o.tipoId === t.id).length;
+    if (nr || np) h = `<div class="fila-btn ver-elementos">${nr ? `<button class="btn ancho" data-accion="ver-elementos" data-d="registros">📋 Ver ${nr === 1 ? 'su registro' : `sus ${nr} registros`}</button>` : ''}${np ? `<button class="btn ancho" data-accion="ver-elementos" data-d="listas">🔖 Ver ${np === 1 ? 'su elemento' : `sus ${np} elementos`} en Listas</button>` : ''}</div>` + h;
+  }
+  h += `
+<div class="barra-guardar"><button class="btn" data-accion="cancelar">Cancelar</button><button class="btn primario" data-accion="guardar-tipo">Guardar</button></div>`;
   $('#p-tipo').innerHTML = h;
   $('#titulo').textContent = PANT.tipo.titulo();
 }
@@ -540,4 +566,4 @@ async function borrarTipo() {
   aviso('Categoría borrada');
 }
 
-(self.EXP_V = self.EXP_V || {}).editores = 'v5';
+(self.EXP_V = self.EXP_V || {}).editores = 'v6';

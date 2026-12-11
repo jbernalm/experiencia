@@ -388,3 +388,11 @@ body.bloqueada > header, body.bloqueada > main, body.bloqueada > nav { visibilit
 .bl-enlace { border: 0; background: none; color: var(--acento); font-weight: 600; padding: 8px; }
 .bl-frase { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 340px; }
 .bl-frase input { min-height: 50px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--linea); background: var(--tarjeta); }
+
+/* v6: cambiar la categoría en el editor y filtros con desplegable */
+.etq-sel { cursor: pointer; }
+.etq-sel select { appearance: none; -webkit-appearance: none; background: transparent; border: 0; color: inherit; font: inherit; padding: 0; margin: 0; cursor: pointer; max-width: 60vw; }
+.etq-sel select option { color: var(--texto); background: var(--tarjeta); }
+.filtro-cat { margin: 0 0 10px; }
+.filtro-cat select { width: 100%; }
+.ver-elementos { margin-bottom: 12px; display: flex; flex-direction: column; gap: 8px; }

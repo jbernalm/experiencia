@@ -242,4 +242,4 @@ const Modelo = (() => {
   };
 })();
 
-(self.EXP_V = self.EXP_V || {}).modelo = 'v5';
+(self.EXP_V = self.EXP_V || {}).modelo = 'v6';

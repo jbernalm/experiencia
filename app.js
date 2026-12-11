@@ -1,7 +1,7 @@
 // Experiencia · núcleo: utilidades, navegación, calendario, añadir, acciones y arranque
 // (las vistas, los editores y los ajustes están en vistas.js, editores.js y ajustes.js)
 'use strict';
-(self.EXP_V = self.EXP_V || {}).app = 'v5';
+(self.EXP_V = self.EXP_V || {}).app = 'v6';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -489,6 +489,20 @@ async function accion(a, el) {
     case 'editar-plantilla': { const p = DB.get(el.dataset.id); if (!p) return; empezarEdicion(p, 'plantilla', false); return irA(pantallaDe(M.tipo(p.tipoId))); }
     case 'borrar-plantilla': return borrarPlantilla(el.dataset.id);
     // listas
+    case 'ver-elementos': {
+      const t = E.tipoEdit && M.tipo(E.tipoEdit.id);
+      if (!t) return;
+      if (el.dataset.d === 'listas') {
+        const ps = DB.todos('pendiente').filter(o => o.tipoId === t.id);
+        if (!ps.some(o => (o.estado || 'pendiente') === E.listaEstado)) E.listaEstado = ps.some(o => o.estado === 'proceso') ? 'proceso' : 'pendiente';
+        E.filtroPend = t.id;
+        return irA('pendientes');
+      }
+      if (M.grupo(t) === 'diario') { E.verCat = t.id; E.limiteCat = 100; return irA('categoria'); }
+      E.listaModo = 'todo'; E.filtroLista = t.id; E.busca = ''; E.limiteLista = 200;
+      const b = $('#busca'); if (b) b.value = '';
+      return irA('lista');
+    }
     case 'filtro-lista': E.filtroLista = el.dataset.k; E.limiteLista = 200; return pintarLista();
     case 'mas-lista': E.limiteLista += 200; return pintarResLista();
     case 'filtro-pend': E.filtroPend = el.dataset.k; return pintarPendientes();
@@ -556,6 +570,9 @@ document.addEventListener('input', alEscribir);
 document.addEventListener('change', e => {
   const t = e.target;
   if (t.dataset.multi !== undefined && E.edit) { anadirMulti(t, false); return; }
+  if (t.dataset.cambiarTipo !== undefined && E.edit) { cambiarTipoEdicion(t.value); return; }
+  if (t.id === 'filtro-cat') { E.filtroLista = t.value; E.limiteLista = 200; pintarLista(); return; }
+  if (t.id === 'filtro-pend') { E.filtroPend = t.value; pintarPendientes(); return; }
   if (t.dataset.ct !== undefined && E.tipoEdit) {
     const c = E.tipoEdit.campos[Number(t.dataset.ct)];
     c.tipo = t.value;
