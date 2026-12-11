@@ -1,6 +1,6 @@
 // Experiencia · funcionamiento sin conexión
 // En cada cambio de la app hay que subir VERSION (v1, v2, v3…).
-const VERSION = 'v6';
+const VERSION = 'v7';
 const CACHE = 'experiencia-' + VERSION;
 const ARCHIVOS = [
   './', './index.html', './styles.css', './cripto.js', './db.js', './modelo.js', './imagenes.js', './sync.js', './notion.js',

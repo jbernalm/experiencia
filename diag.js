@@ -5,7 +5,7 @@
 'use strict';
 
 const Diag = (() => {
-  const VERSION = 'v6';
+  const VERSION = 'v7';
   const ARCHIVOS = ['cripto', 'db', 'modelo', 'imagenes', 'sync', 'notion', 'bloqueo', 'vistas', 'editores', 'ajustes', 'diag', 'app'];
   const LS = 'exp-testigo', CACHE = 'exp-testigo', URLT = './__testigo__';
   let ultimaPerdida = null;
@@ -102,4 +102,4 @@ const Diag = (() => {
 
   return { VERSION, mezclados, testigo, alAbrir, pintar, probar };
 })();
-(self.EXP_V = self.EXP_V || {}).diag = 'v6';
+(self.EXP_V = self.EXP_V || {}).diag = 'v7';

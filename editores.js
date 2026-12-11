@@ -445,8 +445,8 @@ function filaTipo(t) {
 }
 
 function pintarTipos() {
-  const ds = M.tipos('diario');
-  $('#p-tipos').innerHTML = `<div class="grupo-cab">⭐ Puntual</div><div class="lista">${M.tipos('puntual').map(filaTipo).join('')}</div>
+  const ds = M.tipos('diario').sort(porNombre);
+  $('#p-tipos').innerHTML = `<div class="grupo-cab">⭐ Puntual</div><div class="lista">${M.tipos('puntual').sort(porNombre).map(filaTipo).join('')}</div>
     <div class="fila-btn"><button class="btn ancho" data-accion="nuevo-tipo" data-g="puntual">＋ Nueva categoría puntual</button></div>
     <div class="grupo-cab">🔁 Diario · entrenamientos</div><div class="lista">${ds.filter(t => t.entreno).map(filaTipo).join('')}</div>
     <div class="grupo-cab">🔁 Diario · otros</div><div class="lista">${ds.filter(t => !t.entreno).map(filaTipo).join('')}</div>
@@ -566,4 +566,4 @@ async function borrarTipo() {
   aviso('Categoría borrada');
 }
 
-(self.EXP_V = self.EXP_V || {}).editores = 'v6';
+(self.EXP_V = self.EXP_V || {}).editores = 'v7';

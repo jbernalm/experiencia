@@ -7,7 +7,7 @@ function pintarLista() {
   if (!sec.dataset.listo) {
     sec.innerHTML = `<div class="segmentos" id="modo-lista" style="margin-bottom:10px"></div>
       <div id="lista-todo"><div class="buscar"><input type="search" id="busca" placeholder="Buscar título, autor, notas…" autocomplete="off"></div>
-      <label class="campo filtro-cat"><span>Categoría</span><select id="filtro-cat"></select></label><div id="res-lista"></div></div><div id="lista-diario"></div>`;
+      <div class="filtros"><label class="campo filtro-cat"><span>Categoría</span><select id="filtro-cat"></select></label><div class="campo orden" id="orden-reg-caja"></div></div><div id="res-lista"></div></div><div id="lista-diario"></div>`;
     sec.dataset.listo = '1';
     $('#busca').addEventListener('input', e => { E.busca = e.target.value; E.limiteLista = 200; pintarResLista(); });
   }
@@ -23,6 +23,9 @@ function pintarLista() {
   const cats = catsOrdenadas(M.tipos(), cuenta, E.filtroLista);
   if (![...fijas, ...cats].some(c => c[0] === E.filtroLista)) E.filtroLista = 'todos';
   $('#filtro-cat').innerHTML = opcionesFiltro(fijas, cats, E.filtroLista);
+  const f = E.filtroLista;
+  const tsF = f === 'todos' ? M.tipos() : f.startsWith('g:') ? M.tipos(f.slice(2)) : [M.tipo(f)].filter(Boolean);
+  $('#orden-reg-caja').innerHTML = controlOrden('reg', opcionesOrden(tsF, [['fecha', 'Fecha'], ['titulo', 'Nombre'], ['categoria', 'Categoría']]), E.ordenReg, { k: 'fecha', dir: -1 });
   pintarResLista();
 }
 
@@ -31,18 +34,18 @@ function pintarResLista() {
   const palabras = M.normalizar(E.busca).split(/\s+/).filter(Boolean);
   let l = DB.todos('registro').filter(o => f === 'todos' || (f.startsWith('g:') ? M.grupo(M.tipo(o.tipoId)) === f.slice(2) : o.tipoId === f));
   if (palabras.length) l = l.filter(o => { const t = M.textoBusqueda(o); return palabras.every(p => t.includes(p)); });
-  const kf = o => o.fecha || '0000';
-  l.sort((a, b) => kf(b).localeCompare(kf(a)) || (b.creado || 0) - (a.creado || 0));
+  ordenar(l, E.ordenReg);
   const res = $('#res-lista');
   if (!l.length) {
     res.innerHTML = `<div class="vacio">${palabras.length ? 'No hay resultados' : 'Todavía no hay registros. Añádelos desde el calendario.'}</div>`;
     return;
   }
-  let h = '', grupo = '';
+  let h = '', grupo = null;
+  const porMes = E.ordenReg.k === 'fecha';
   l.slice(0, E.limiteLista).forEach(o => {
     const d = o.fecha ? M.deIso(o.fecha) : null;
-    const g = d ? `${M.mayus(M.MESES[d.getMonth()])} de ${d.getFullYear()}` : 'Sin fecha';
-    if (g !== grupo) { if (grupo) h += '</div>'; grupo = g; h += `<div class="grupo">${g}</div><div class="lista">`; }
+    const g = porMes ? (d ? `${M.mayus(M.MESES[d.getMonth()])} de ${d.getFullYear()}` : 'Sin fecha') : '';
+    if (g !== grupo) { if (grupo !== null) h += '</div>'; grupo = g; h += `${g ? `<div class="grupo">${g}</div>` : ''}<div class="lista">`; }
     h += tarjeta(o, { fecha: true });
   });
   h += '</div>';
@@ -60,6 +63,58 @@ function catsOrdenadas(ts, cuenta, sel) {
 function opcionesFiltro(fijas, cats, sel) {
   const op = ([k, n, c]) => `<option value="${esc(k)}"${k === sel ? ' selected' : ''}>${esc(n)} (${c})</option>`;
   return fijas.map(op).join('') + (cats.length ? `<optgroup label="Categorías">${cats.map(op).join('')}</optgroup>` : '');
+}
+
+// ---------- ordenar por cualquier valor ----------
+// Campos por los que se puede ordenar: los fijos y los de las categorías visibles (sin repetir)
+function opcionesOrden(ts, fijas) {
+  const vistos = new Set(fijas.map(f => f[0]));
+  const extra = [];
+  ts.forEach(t => (t.campos || []).forEach(c => {
+    if (vistos.has(c.id) || ['largo', 'enlace'].includes(c.tipo)) return;
+    vistos.add(c.id);
+    extra.push([c.id, c.nombre]);
+  }));
+  extra.sort((a, b) => a[1].localeCompare(b[1], 'es', { sensitivity: 'base' }));
+  return fijas.concat(extra);
+}
+function tipoCampoOrden(k) {
+  for (const t of M.tipos()) { const c = (t.campos || []).find(x => x.id === k); if (c) return c.tipo; }
+  return '';
+}
+const dirPorDefecto = k => (['fecha', 'creado'].includes(k) || ['numero', 'valoracion', 'fecha'].includes(tipoCampoOrden(k)) ? -1 : 1);
+function controlOrden(l, ops, orden, def) {
+  if (!ops.some(o => o[0] === orden.k)) { orden.k = def.k; orden.dir = def.dir; }
+  const numerico = ['fecha', 'creado'].includes(orden.k) || ['numero', 'valoracion', 'fecha'].includes(tipoCampoOrden(orden.k));
+  const txt = numerico ? (orden.dir < 0 ? (['fecha', 'creado'].includes(orden.k) ? '↓ Nuevos' : '↓ Mayor') : (['fecha', 'creado'].includes(orden.k) ? '↑ Antiguos' : '↑ Menor')) : (orden.dir > 0 ? 'A→Z' : 'Z→A');
+  return `<span>Ordenar por</span><div class="fila-orden"><select id="orden-${l}">${ops.map(([k, n]) => `<option value="${esc(k)}"${k === orden.k ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>
+    <button type="button" class="btn" data-accion="orden-dir" data-l="${l}" title="Cambiar el sentido">${txt}</button></div>`;
+}
+function valorOrden(o, k) {
+  if (k === 'fecha') return o.fecha || '';
+  if (k === 'creado') return o.creado || '';
+  if (k === 'titulo') { const t = M.titulo(o); return t === 'Sin título' ? '' : M.normalizar(t); }
+  if (k === 'categoria') { const t = M.tipo(o.tipoId); return t ? M.normalizar(t.nombre) : ''; }
+  let v = o.valores ? o.valores[k] : '';
+  if (Array.isArray(v)) v = v.join(', ');
+  if (v === undefined || v === null || String(v).trim() === '') return '';
+  const tc = (M.tipo(o.tipoId) && (M.tipo(o.tipoId).campos || []).find(c => c.id === k) || {}).tipo;
+  if (tc === 'numero' || tc === 'valoracion') { const n = num(v); return n === '' ? '' : n; }
+  return M.normalizar(String(v));
+}
+// Ordena en el sitio; los vacíos siempre al final
+function ordenar(l, orden) {
+  const va = new Map(l.map(o => [o.id, valorOrden(o, orden.k)]));
+  const tit = new Map(l.map(o => [o.id, M.normalizar(M.titulo(o))]));
+  l.sort((a, b) => {
+    const x = va.get(a.id), y = va.get(b.id);
+    if (x === '' && y !== '') return 1;
+    if (y === '' && x !== '') return -1;
+    let r = 0;
+    if (x !== '' && y !== '') r = typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), 'es', { numeric: true, sensitivity: 'base' });
+    return r * orden.dir || tit.get(a.id).localeCompare(tit.get(b.id), 'es');
+  });
+  return l;
 }
 
 // ---------- registros → diario por categoría ----------
@@ -147,12 +202,14 @@ function pintarPendientes() {
   const cuenta = id => deEste.filter(o => o.tipoId === id).length;
   if (E.filtroPend !== 'todos' && !M.tipo(E.filtroPend)) E.filtroPend = 'todos';
   const cats = catsOrdenadas(ts, cuenta, E.filtroPend);
-  const l = deEste.filter(o => E.filtroPend === 'todos' || o.tipoId === E.filtroPend).sort((a, b) => a.creado - b.creado);
+  const l = ordenar(deEste.filter(o => E.filtroPend === 'todos' || o.tipoId === E.filtroPend), E.ordenPend);
+  const tsF = E.filtroPend === 'todos' ? ts : [M.tipo(E.filtroPend)].filter(Boolean);
+  const orden = controlOrden('pend', opcionesOrden(tsF, [['titulo', 'Nombre'], ['creado', 'Fecha de alta'], ['categoria', 'Categoría']]), E.ordenPend, { k: 'titulo', dir: 1 });
   const nProc = todos.filter(o => o.estado === 'proceso').length;
   const sec = $('#p-pendientes');
   sec.innerHTML = `<div class="fila-btn"><button class="btn primario ancho" data-accion="nuevo-pendiente">＋ ${est === 'proceso' ? 'Añadir a «En proceso»' : 'Apuntar pendiente'}</button></div>
     <div class="segmentos">${[['proceso', '▶ En proceso', nProc], ['pendiente', '🔖 Pendientes', todos.length - nProc]].map(([k, n, c]) => `<button data-accion="lista-estado" data-e="${k}" class="${est === k ? 'activo' : ''}">${n} (${c})</button>`).join('')}</div>
-    <label class="campo filtro-cat"><span>Categoría</span><select id="filtro-pend">${opcionesFiltro([['todos', 'Todas las categorías', deEste.length]], cats, E.filtroPend)}</select></label>
+    <div class="filtros"><label class="campo filtro-cat"><span>Categoría</span><select id="filtro-pend">${opcionesFiltro([['todos', 'Todas las categorías', deEste.length]], cats, E.filtroPend)}</select></label><div class="campo orden">${orden}</div></div>
     <div class="lista">${l.map(o => tarjeta(o, { lado: `<button class="accion-lado" data-accion="hecho" data-id="${esc(o.id)}" aria-label="Ya lo he acabado">✔</button>` })).join('')
       || `<div class="vacio">${est === 'proceso' ? 'Aquí va lo que estás leyendo, viendo, escuchando o jugando.' : 'Aquí puedes apuntar libros por leer, películas por ver, conciertos…'}</div>`}</div>`;
   $('#titulo').textContent = PANT.pendientes.titulo();
@@ -198,7 +255,7 @@ function pintarEstadisticas() {
   const usados = ts.filter(t => sel.some(o => o.tipoId === t.id));
 
   let h = `<div class="segmentos" style="margin-bottom:8px"><button data-accion="stats-grupo" data-g="puntual" class="${G === 'puntual' ? 'activo' : ''}">⭐ Puntual</button><button data-accion="stats-grupo" data-g="diario" class="${G === 'diario' ? 'activo' : ''}">🔁 Diario</button></div>
-    <div class="chips">${anios.map(y => `<button class="chip${A === y ? ' activo' : ''}" data-accion="anio" data-a="${y}">${y}</button>`).join('')}<button class="chip${!A ? ' activo' : ''}" data-accion="anio" data-a="0">Siempre</button></div>`;
+    <label class="campo filtro-cat"><span>Año</span><select id="stats-anio">${anios.map(y => `<option value="${y}"${A === y ? ' selected' : ''}>${y}</option>`).join('')}<option value="0"${!A ? ' selected' : ''}>Siempre</option></select></label>`;
 
   if (!sel.length) {
     $('#p-estadisticas').innerHTML = h + `<div class="vacio">No hay registros ${G === 'diario' ? 'diarios' : 'puntuales'} ${A ? 'en ' + A : 'todavía'}.</div>`;
@@ -212,6 +269,10 @@ function pintarEstadisticas() {
   });
   h += `<div class="bloque"><h3>Registros por ${A ? 'mes' : 'año'}${A ? ' · ' + A : ''}</h3>${barras(cols)}
     <div class="leyenda">${usados.map(t => `<span><i style="background:${M.colorSeguro(t.color)}"></i>${esc(M.plural(t))}</span>`).join('')}</div></div>`;
+
+  // 1b) datos de dentro de los elementos (páginas, capítulos, metros, km…)
+  const datos = datosInternos(usados, sel);
+  if (datos.length) h += `<div class="bloque"><h3>${G === 'diario' ? 'Lo que has hecho' : 'Lo que has leído y visto'}${A ? ' en ' + A : ''}</h3><div class="cifras">${datos.map(d => `<div class="cifra"><b>${d.v}</b><span>${esc(d.n)}</span></div>`).join('')}</div></div>`;
 
   // 2) categorías abajo
   const dias = new Set(sel.map(o => o.fecha).filter(Boolean)).size;
@@ -239,6 +300,53 @@ function pintarEstadisticas() {
   const t = E.statsCat && ids.has(E.statsCat) ? M.tipo(E.statsCat) : null;
   if (t) h += `<div class="bloque" id="stats-detalle">${detalleCategoria(t, sel.filter(o => o.tipoId === t.id), periodos, enPeriodo, A)}</div>`;
   $('#p-estadisticas').innerHTML = h;
+}
+
+// Sumas de los valores numéricos de los elementos, juntando los campos con el mismo id entre categorías
+const NOMBRE_DATO = { paginas: 'páginas leídas', capitulos: 'capítulos vistos', temporada: 'temporadas' };
+const sumaCampo = (l, id) => l.reduce((a, o) => a + (Number(num(o.valores && o.valores[id])) || 0), 0);
+function datosInternos(ts, sel) {
+  const r = [];
+  const vistos = new Set();
+  ts.forEach(t => (t.campos || []).forEach(c => {
+    if (c.tipo !== 'numero' || vistos.has(c.id) || c.id === 'temporada') return;
+    vistos.add(c.id);
+    const conCampo = new Set(ts.filter(x => (x.campos || []).some(y => y.id === c.id)).map(x => x.id));
+    const l = sel.filter(o => conCampo.has(o.tipoId));
+    const v = sumaCampo(l, c.id);
+    if (!v) return;
+    if (c.id === 'duracion' || /\(min\)/.test(c.nombre)) r.push({ v: horas(v), n: 'horas (' + [...conCampo].map(id => M.plural(M.tipo(id)).toLowerCase()).join(', ') + ')' });
+    else r.push({ v: M.miles(Math.round(v)), n: NOMBRE_DATO[c.id] || c.nombre.toLowerCase() });
+  }));
+  const deF = f => sel.filter(o => { const t = M.tipo(o.tipoId); return t && M.formato(t) === f; });
+  const nat = deF('natacion');
+  if (nat.length) {
+    const m = nat.reduce((a, o) => a + (Number(o.metros && o.metros.total) || 0), 0);
+    if (m) r.push({ v: M.miles(m), n: 'metros nadados' });
+    const crol = nat.reduce((a, o) => a + (Number(o.metros && o.metros.crol) || 0), 0);
+    if (crol) r.push({ v: M.miles(crol), n: 'de ellos, a crol' });
+  }
+  const dis = deF('distancia');
+  if (dis.length) {
+    const km = dis.reduce((a, o) => a + (Number(o.km) || 0), 0);
+    const des = dis.reduce((a, o) => a + (Number(o.desnivel) || 0), 0);
+    if (km) r.push({ v: corto(km), n: 'km andados' });
+    if (des) r.push({ v: M.miles(des), n: 'm de desnivel +' });
+  }
+  const ej = deF('ejercicios');
+  if (ej.length) {
+    const series = ej.reduce((a, o) => a + (o.ejercicios || []).reduce((b, e) => b + (e.series || []).length, 0), 0);
+    const kg = ej.reduce((a, o) => a + (o.ejercicios || []).reduce((b, e) => b + (e.series || []).reduce((c2, x) => c2 + (Number(x.kg) || 0) * (Number(x.reps) || 0), 0), 0), 0);
+    if (series) r.push({ v: M.miles(series), n: 'series de fuerza' });
+    if (kg) r.push({ v: M.miles(Math.round(kg)), n: 'kg levantados (kg × reps)' });
+  }
+  const minE = sel.reduce((a, o) => { const t = M.tipo(o.tipoId); return a + (t && M.esEntreno(t) ? (Number(o.duracion) || 0) : 0); }, 0);
+  if (minE) r.push({ v: horas(minE), n: 'horas de entrenamiento' });
+  const cvs = sel.map(o => { const cv = M.campoValoracion(M.tipo(o.tipoId) || { campos: [] }); return cv ? Number(o.valores[cv.id]) || 0 : 0; }).filter(Boolean);
+  if (cvs.length) r.push({ v: '★ ' + media(cvs).toFixed(1).replace('.', ','), n: 'valoración media' });
+  const top = sel.filter(o => o.imprescindible).length;
+  if (top) r.push({ v: '🌟 ' + top, n: 'imprescindibles' });
+  return r;
 }
 
 function detalleCategoria(t, l, periodos, enPeriodo, A) {
@@ -290,12 +398,22 @@ function detalleCategoria(t, l, periodos, enPeriodo, A) {
     const min = l.reduce((a, o) => a + (Number(num(o.valores && o.valores.duracion)) || 0), 0);
     const cv = M.campoValoracion(t);
     const vals = cv ? l.map(o => Number(o.valores[cv.id]) || 0).filter(Boolean) : [];
+    const nums = (t.campos || []).filter(c => c.tipo === 'numero' && c.id !== 'duracion' && sumaCampo(l, c.id));
+    const conValor = id => l.filter(o => num(o.valores && o.valores[id]) !== '').length;
     h += `<div class="cifras"><div class="cifra"><b>${l.length}</b><span>Registros</span></div>
         ${min ? `<div class="cifra"><b>${horas(min)}</b><span>horas</span></div>` : ''}
-        ${vals.length ? `<div class="cifra"><b>${media(vals).toFixed(1).replace('.', ',')}</b><span>valoración media</span></div>` : ''}</div>
-      <p>Por ${A ? 'mes' : 'año'}</p>${porPeriodo(() => 1)}`;
+        ${vals.length ? `<div class="cifra"><b>${media(vals).toFixed(1).replace('.', ',')}</b><span>valoración media</span></div>` : ''}
+        ${nums.map(c => `<div class="cifra"><b>${M.miles(Math.round(sumaCampo(l, c.id)))}</b><span>${esc(NOMBRE_DATO[c.id] || c.nombre.toLowerCase())}</span></div>
+          <div class="cifra"><b>${M.miles(Math.round(sumaCampo(l, c.id) / conValor(c.id)))}</b><span>${esc(c.nombre.toLowerCase())} de media</span></div>`).join('')}</div>`;
+    const ops = [['n', 'Número de registros']].concat(nums.map(c => [c.id, NOMBRE_DATO[c.id] ? M.mayus(NOMBRE_DATO[c.id]) : c.nombre])).concat(min ? [['duracion', 'Horas']] : []);
+    let p = E.statsParam[t.id] || 'n';
+    if (!ops.some(o => o[0] === p)) p = 'n';
+    const valor = p === 'n' ? () => 1 : p === 'duracion' ? o => (Number(num(o.valores && o.valores.duracion)) || 0) / 60 : o => Number(num(o.valores && o.valores[p])) || 0;
+    h += ops.length > 1
+      ? `<label class="campo filtro-cat"><span>Gráfica de</span><select id="stats-param">${ops.map(([k, n]) => `<option value="${esc(k)}"${k === p ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>${porPeriodo(valor, corto)}`
+      : `<p>Por ${A ? 'mes' : 'año'}</p>${porPeriodo(() => 1)}`;
   }
   return h;
 }
 
-(self.EXP_V = self.EXP_V || {}).vistas = 'v6';
+(self.EXP_V = self.EXP_V || {}).vistas = 'v7';

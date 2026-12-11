@@ -396,3 +396,11 @@ body.bloqueada > header, body.bloqueada > main, body.bloqueada > nav { visibilit
 .filtro-cat { margin: 0 0 10px; }
 .filtro-cat select { width: 100%; }
 .ver-elementos { margin-bottom: 12px; display: flex; flex-direction: column; gap: 8px; }
+
+/* v7: ordenar y filtros en dos columnas */
+.filtros { display: grid; grid-template-columns: 1fr 1.25fr; gap: 10px; margin-bottom: 10px; }
+.filtros .filtro-cat { margin: 0; }
+.fila-orden { display: flex; gap: 6px; }
+.fila-orden select { flex: 1; min-width: 0; }
+.fila-orden .btn { flex: none; padding: 0 10px; font-size: 13px; white-space: nowrap; }
+@media (max-width: 380px) { .filtros { grid-template-columns: 1fr; } }

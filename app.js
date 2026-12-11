@@ -1,7 +1,7 @@
 // Experiencia · núcleo: utilidades, navegación, calendario, añadir, acciones y arranque
 // (las vistas, los editores y los ajustes están en vistas.js, editores.js y ajustes.js)
 'use strict';
-(self.EXP_V = self.EXP_V || {}).app = 'v6';
+(self.EXP_V = self.EXP_V || {}).app = 'v7';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -47,6 +47,7 @@ const E = {
   mes: null, dia: M.hoy(),
   filtroLista: 'todos', busca: '', limiteLista: 200, listaModo: 'todo', verCat: null, limiteCat: 100,
   filtroPend: 'todos', listaEstado: 'proceso',
+  ordenReg: { k: 'fecha', dir: -1 }, ordenPend: { k: 'titulo', dir: 1 }, statsParam: {},
   anio: new Date().getFullYear(), statsGrupo: 'puntual', statsCat: null,
   grupoAnadir: 'puntual', elegirTipoId: null,
   edit: null, editOriginal: '', editModo: 'registro', esNuevo: false, imgsNuevas: [], imgInicial: null, actPlantilla: false,
@@ -503,6 +504,11 @@ async function accion(a, el) {
       const b = $('#busca'); if (b) b.value = '';
       return irA('lista');
     }
+    case 'orden-dir': {
+      const o = el.dataset.l === 'reg' ? E.ordenReg : E.ordenPend;
+      o.dir = -o.dir;
+      return el.dataset.l === 'reg' ? pintarLista() : pintarPendientes();
+    }
     case 'filtro-lista': E.filtroLista = el.dataset.k; E.limiteLista = 200; return pintarLista();
     case 'mas-lista': E.limiteLista += 200; return pintarResLista();
     case 'filtro-pend': E.filtroPend = el.dataset.k; return pintarPendientes();
@@ -573,6 +579,14 @@ document.addEventListener('change', e => {
   if (t.dataset.cambiarTipo !== undefined && E.edit) { cambiarTipoEdicion(t.value); return; }
   if (t.id === 'filtro-cat') { E.filtroLista = t.value; E.limiteLista = 200; pintarLista(); return; }
   if (t.id === 'filtro-pend') { E.filtroPend = t.value; pintarPendientes(); return; }
+  if (t.id === 'orden-reg' || t.id === 'orden-pend') {
+    const o = t.id === 'orden-reg' ? E.ordenReg : E.ordenPend;
+    o.k = t.value; o.dir = dirPorDefecto(t.value);
+    if (t.id === 'orden-reg') { E.limiteLista = 200; pintarLista(); } else pintarPendientes();
+    return;
+  }
+  if (t.id === 'stats-anio') { E.anio = Number(t.value); pintarEstadisticas(); return; }
+  if (t.id === 'stats-param') { E.statsParam[E.statsCat] = t.value; pintarEstadisticas(); return; }
   if (t.dataset.ct !== undefined && E.tipoEdit) {
     const c = E.tipoEdit.campos[Number(t.dataset.ct)];
     c.tipo = t.value;

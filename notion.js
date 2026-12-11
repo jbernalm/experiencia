@@ -193,4 +193,4 @@ const Notion = (() => {
   return { leerCSV, analizar, aplicar, puntuacion, fecha };
 })();
 
-(self.EXP_V = self.EXP_V || {}).notion = 'v6';
+(self.EXP_V = self.EXP_V || {}).notion = 'v7';
