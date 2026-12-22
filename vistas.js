@@ -6,14 +6,13 @@ function pintarLista() {
   const sec = $('#p-lista');
   if (!sec.dataset.listo) {
     sec.innerHTML = `<div class="segmentos" id="modo-lista" style="margin-bottom:10px"></div>
-      <div id="ocultas-reg"></div><div id="lista-todo"><div class="buscar"><input type="search" id="busca" placeholder="Buscar título, autor, notas…" autocomplete="off"></div>
+      <div id="lista-todo"><div class="buscar"><input type="search" id="busca" placeholder="Buscar título, autor, notas…" autocomplete="off"></div>
       <div class="filtros"><label class="campo filtro-cat"><span>Categoría</span><select id="filtro-cat"></select></label><div class="campo orden" id="orden-reg-caja"></div></div><div id="res-lista"></div></div><div id="lista-diario"></div>`;
     sec.dataset.listo = '1';
     $('#busca').addEventListener('input', e => { E.busca = e.target.value; E.limiteLista = 200; pintarResLista(); });
   }
   $('#modo-lista').innerHTML = [['todo', 'Todos'], ['diario', 'Diario por categoría']]
     .map(([k, n]) => `<button data-accion="lista-modo" data-m="${k}" class="${E.listaModo === k ? 'activo' : ''}">${n}</button>`).join('');
-  $('#ocultas-reg').innerHTML = botonOcultas('en-lista');
   $('#lista-todo').hidden = E.listaModo === 'diario';
   $('#lista-diario').hidden = E.listaModo !== 'diario';
   if (E.listaModo === 'diario') return pintarDiarioCats();
@@ -169,7 +168,7 @@ function pintarCategoria() {
   if (!t.fijo) {
     const ps = plantillasDe(t.id);
     h += `<div class="grupo-cab">${t.entreno ? 'Entrenamientos precargados' : 'Precargados'}</div>
-      <div class="lista">${ps.map(p => `<div class="campo-fila"><div class="arriba"><span class="pl-nombre" data-accion="editar-plantilla" data-id="${esc(p.id)}"><b>${esc(p.nombre)}</b><small>${esc(M.detalles(p))}</small></span>
+      <div class="lista">${ps.map(p => `<div class="campo-fila"><div class="arriba"><span class="pl-nombre" data-accion="leer" data-id="${esc(p.id)}"><b>${esc(p.nombre)}</b><small>${esc(M.detalles(p))}</small></span>
         <button type="button" class="b-x" data-accion="usar-hoy" data-id="${esc(p.id)}" aria-label="Usar hoy" title="Apuntarlo hoy">${ico('play')}</button>
         <button type="button" class="b-x" data-accion="editar-plantilla" data-id="${esc(p.id)}" aria-label="Editar">${ico('pencil-simple')}</button>
         <button type="button" class="b-x" data-accion="borrar-plantilla" data-id="${esc(p.id)}" aria-label="Borrar">${ico('trash')}</button></div></div>`).join('')
@@ -210,7 +209,6 @@ function pintarPendientes() {
   const sec = $('#p-pendientes');
   sec.innerHTML = `<div class="fila-btn"><button class="btn primario ancho" data-accion="nuevo-pendiente">${ico('plus')}${est === 'proceso' ? 'Añadir a «En proceso»' : 'Apuntar pendiente'}</button></div>
     <div class="segmentos">${[['proceso', `${ico('play')}En proceso`, nProc], ['pendiente', `${ico('bookmark-simple')}Pendientes`, todos.length - nProc]].map(([k, n, c]) => `<button data-accion="lista-estado" data-e="${k}" class="${est === k ? 'activo' : ''}">${n} (${c})</button>`).join('')}</div>
-    ${botonOcultas('en-lista')}
     <div class="filtros"><label class="campo filtro-cat"><span>Categoría</span><select id="filtro-pend">${opcionesFiltro([['todos', 'Todas las categorías', deEste.length]], cats, E.filtroPend)}</select></label><div class="campo orden">${orden}</div></div>
     <div class="lista">${l.map(o => tarjeta(o, { lado: `<button class="accion-lado" data-accion="hecho" data-id="${esc(o.id)}" aria-label="Ya lo he acabado">${ico('check')}</button>` })).join('')
       || `<div class="vacio">${est === 'proceso' ? 'Aquí va lo que estás leyendo, viendo, escuchando o jugando.' : 'Aquí puedes apuntar libros por leer, películas por ver, conciertos…'}</div>`}</div>`;
@@ -259,8 +257,7 @@ function pintarEstadisticas() {
   const usados = ts.filter(t => sel.some(o => o.tipoId === t.id));
 
   let h = `<div class="segmentos" style="margin-bottom:8px"><button data-accion="stats-grupo" data-g="puntual" class="${G === 'puntual' ? 'activo' : ''}">${ico('star')}Puntual</button><button data-accion="stats-grupo" data-g="diario" class="${G === 'diario' ? 'activo' : ''}">${ico('repeat')}Diario</button></div>
-    <div class="filtro-stats"><label class="campo filtro-cat"><span>Año</span><select id="stats-anio">${anios.map(y => `<option value="${y}"${A === y ? ' selected' : ''}>${y}</option>`).join('')}<option value="0"${!A ? ' selected' : ''}>Siempre</option></select></label>
-      ${botonOcultas()}</div>`;
+    <div class="filtro-stats"><label class="campo filtro-cat"><span>Año</span><select id="stats-anio">${anios.map(y => `<option value="${y}"${A === y ? ' selected' : ''}>${y}</option>`).join('')}<option value="0"${!A ? ' selected' : ''}>Siempre</option></select></label></div>`;
 
   if (!sel.length) {
     $('#p-estadisticas').innerHTML = h + `<div class="vacio">No hay registros ${G === 'diario' ? 'diarios' : 'puntuales'} ${A ? 'en ' + A : 'todavía'}.</div>`;
@@ -420,4 +417,4 @@ function detalleCategoria(t, l, periodos, enPeriodo, A) {
   return h;
 }
 
-(self.EXP_V = self.EXP_V || {}).vistas = 'v9';
+(self.EXP_V = self.EXP_V || {}).vistas = 'v10';

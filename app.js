@@ -1,7 +1,7 @@
 // Experiencia · núcleo: utilidades, navegación, calendario, añadir, acciones y arranque
 // (las vistas, los editores y los ajustes están en vistas.js, editores.js y ajustes.js)
 'use strict';
-(self.EXP_V = self.EXP_V || {}).app = 'v9';
+(self.EXP_V = self.EXP_V || {}).app = 'v10';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -48,7 +48,7 @@ const E = {
   filtroLista: 'todos', busca: '', limiteLista: 200, listaModo: 'todo', verCat: null, limiteCat: 100,
   filtroPend: 'todos', listaEstado: 'proceso',
   ordenReg: { k: 'fecha', dir: -1 }, ordenPend: { k: 'titulo', dir: 1 }, statsParam: {},
-  anio: new Date().getFullYear(), statsGrupo: 'puntual', statsCat: null, verOcultas: false,
+  anio: new Date().getFullYear(), statsGrupo: 'puntual', statsCat: null, verOcultas: false, leer: null,
   grupoAnadir: 'puntual', elegirTipoId: null,
   edit: null, editOriginal: '', editModo: 'registro', esNuevo: false, imgsNuevas: [], imgInicial: null, actPlantilla: false,
   tipoEdit: null, tipoOriginal: '', tipoNuevo: false
@@ -99,6 +99,7 @@ const PANT = {
   ajustes: { titulo: () => 'Ajustes', pintar: pintarAjustes },
   editor: { titulo: tituloEditor, pintar: pintarEditor, guarda: 'editor' },
   entreno: { titulo: tituloEditor, pintar: pintarEntreno, guarda: 'editor' },
+  lectura: { titulo: tituloLectura, pintar: pintarLectura },
   plantillas: { titulo: () => { const t = M.tipo(E.elegirTipoId); return t ? t.nombre : ''; }, pintar: pintarPlantillas },
   tipos: { titulo: () => 'Categorías', pintar: pintarTipos },
   categoria: { titulo: () => { const t = M.tipo(E.verCat); return t ? `${M.iconoSeguro(t.icono)} ${t.nombre}` : ''; }, pintar: pintarCategoria },
@@ -115,6 +116,8 @@ function mostrar() {
   $('#b-atras').hidden = pila.length < 2;
   document.body.classList.toggle('sin-nav', pila.length > 1);
   $$('#nav button').forEach(b => b.classList.toggle('activo', b.dataset.tab === pila[0]));
+  $('#b-editar').hidden = p !== 'lectura';
+  pintarOjo();
   def.pintar();
   $('#titulo').textContent = def.titulo();
 }
@@ -210,14 +213,24 @@ function tarjeta(o, { fecha = false, lado = '', attr = `data-abrir="${esc(o.id)}
 }
 
 // ---------- categorías ocultas por defecto ----------
-// Hasta pulsar «Mostrar ocultas» es como si no existieran: ni en el calendario, ni en Registros, Listas,
+// Hasta pulsar el ojo de la barra es como si no existieran: ni en el calendario, ni en Registros, Listas,
 // Estadísticas, Añadir o Ajustes → Categorías. Solo cambia lo que se ve; los datos se guardan y envían igual.
 // Al abrir la app siempre empiezan escondidas (E.verOcultas no se guarda).
 const tipoOculto = id => !!(M.tipo(id) || {}).oculta;
 const seVe = o => E.verOcultas || !tipoOculto(o.tipoId);
 const tiposV = g => M.tipos(g).filter(t => E.verOcultas || !t.oculta);
 const verDe = col => DB.todos(col).filter(seVe);
-const botonOcultas = (clase = '', n = M.tipos().filter(t => t.oculta).length) => (n ? `<button class="btn b-ocultas${clase ? ' ' + clase : ''}${E.verOcultas ? ' activo' : ''}" data-accion="ver-ocultas" aria-pressed="${E.verOcultas}">${ico(E.verOcultas ? 'eye' : 'eye-slash')}<span>${E.verOcultas ? 'Esconder' : 'Mostrar'} ocultas (${n})</span></button>` : '');
+const CON_OJO = ['calendario', 'lista', 'pendientes', 'estadisticas', 'tipos'];
+// El ojo de la barra: solo sale si hay alguna categoría oculta y en las pantallas donde cambia algo
+function pintarOjo() {
+  const b = $('#b-ojo');
+  b.hidden = !CON_OJO.includes(pila[pila.length - 1]) || !M.tipos().some(t => t.oculta);
+  b.classList.toggle('activo', E.verOcultas);
+  b.setAttribute('aria-pressed', E.verOcultas);
+  b.title = E.verOcultas ? 'Esconder las categorías ocultas' : 'Mostrar las categorías ocultas';
+  b.setAttribute('aria-label', b.title);
+  b.innerHTML = ico(E.verOcultas ? 'eye' : 'eye-slash');
+}
 
 // ---------- calendario ----------
 function porDia() {
@@ -267,7 +280,6 @@ function pintarCalendario() {
     <div class="semana">${['L', 'M', 'X', 'J', 'V', 'S', 'D'].map(x => `<div>${x}</div>`).join('')}</div>
     <div class="cal" id="cal">${celdas}</div>
     ${leyenda ? `<div class="leyenda cal-leyenda">${leyenda}</div>` : ''}
-    ${botonOcultas('cal-ocultas')}
     <div class="dia" id="dia"></div>`;
   pintarDia(dias.get(E.dia) || []);
   Imagenes.pintar($('#cal'));
@@ -473,7 +485,7 @@ async function accion(a, el) {
       if (!(await guardarEdicion())) return;
       const escondido = E.edit && !seVe(E.edit);
       history.back();
-      return escondido ? aviso('Guardado en una categoría oculta. Para verlo, pulsa «Mostrar ocultas».', 4000) : aviso('Guardado', 1500);
+      return escondido ? aviso('Guardado en una categoría oculta. Para verlo, toca el ojo de arriba.', 4000) : aviso('Guardado', 1500);
     }
     case 'cancelar': return salirSinGuardar();
     case 'borrar-edit': return borrarEdicion();
@@ -504,6 +516,8 @@ async function accion(a, el) {
     case 'cat-anadir': E.dia = M.hoy(); return nuevoRegistro(E.verCat, M.hoy());
     case 'usar-hoy': { const p = DB.get(el.dataset.id); const t = p && M.tipo(p.tipoId); if (!t) return; E.dia = M.hoy(); empezarEdicion(borrador(t, M.hoy(), p), 'registro', true); return irA(pantallaDe(t)); }
     case 'editar-plantilla': { const p = DB.get(el.dataset.id); if (!p) return; empezarEdicion(p, 'plantilla', false); return irA(pantallaDe(M.tipo(p.tipoId))); }
+    case 'leer': return abrirRegistro(el.dataset.id);
+    case 'editar-lectura': return editarRegistro(E.leer);
     case 'borrar-plantilla': return borrarPlantilla(el.dataset.id);
     // listas
     case 'ver-elementos': {
@@ -564,7 +578,7 @@ async function accion(a, el) {
       if (!(await guardarTipo())) return;
       const escondida = E.tipoEdit.oculta && !E.verOcultas;
       history.back();
-      return escondida ? aviso('Categoría guardada y oculta. Para verla, pulsa «Mostrar ocultas».', 4000) : aviso('Categoría guardada', 1500);
+      return escondida ? aviso('Categoría guardada y oculta. Para verla, toca el ojo de arriba.', 4000) : aviso('Categoría guardada', 1500);
     }
     case 'borrar-tipo': return borrarTipo();
     // ajustes y seguridad

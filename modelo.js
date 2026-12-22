@@ -149,7 +149,7 @@ const Modelo = (() => {
     const t = tipo(o.tipoId);
     if (!t) return '';
     switch (formato(t)) {
-      case 'natacion': return primeraLinea(o.descripcion) || nombreDesde(o);
+      case 'natacion': return Natacion.resumen(o.descripcion) || nombreDesde(o);
       case 'ejercicios': return (o.ejercicios || []).map(e => e.nombre).filter(Boolean).join(', ') || nombreDesde(o);
       case 'distancia': return primeraLinea(o.descripcion) || [o.desnivel ? `+${miles(o.desnivel)} m` : '', o.duracion ? `${numTxt(o.duracion)} min` : ''].filter(Boolean).join(' · ');
       default: {
@@ -196,7 +196,7 @@ const Modelo = (() => {
     }
     if (FORMATOS_ENTRENO.includes(fm)) {
       if (o.duracion) partes.push(`${numTxt(o.duracion)} min`);
-      if (o.descripcion) partes.push(o.descripcion);
+      if (o.descripcion) partes.push(fm === 'natacion' ? Natacion.resumen(o.descripcion) : o.descripcion);
       return partes.join(' · ');
     }
     const ct = campoTitulo(t);
@@ -223,7 +223,7 @@ const Modelo = (() => {
     }).join('; ');
   }
 
-  const miles = n => Number(n || 0).toLocaleString('es-ES');
+  const miles = n => Number(n || 0).toLocaleString('es-ES', { useGrouping: 'always' });
   function normalizar(s) {
     return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   }
@@ -244,4 +244,4 @@ const Modelo = (() => {
   };
 })();
 
-(self.EXP_V = self.EXP_V || {}).modelo = 'v9';
+(self.EXP_V = self.EXP_V || {}).modelo = 'v10';

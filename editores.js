@@ -24,12 +24,48 @@ function empezarEdicion(o, modo, nuevo) {
   E.actPlantilla = false;
 }
 
+// La natación con descripción se abre en la vista de lectura; lo demás, en su editor
 function abrirRegistro(id) {
+  const o = DB.get(id);
+  if (!o) return;
+  if (M.formato(M.tipo(o.tipoId)) === 'natacion' && (o.descripcion || '').trim()) { E.leer = id; return irA('lectura'); }
+  editarRegistro(id);
+}
+
+function editarRegistro(id) {
   const o = DB.get(id);
   if (!o) return;
   const t = M.tipo(o.tipoId);
   empezarEdicion(o, o.col === 'pendiente' ? 'pendiente' : o.col === 'plantilla' ? 'plantilla' : 'registro', false);
   irA(pantallaDe(t));
+}
+
+// ---------- vista de lectura (natación) ----------
+function tituloLectura() {
+  const o = DB.get(E.leer);
+  return o ? (o.col === 'plantilla' ? o.nombre : M.nombreTipo(o)) : '';
+}
+
+function pintarLectura() {
+  const o = DB.get(E.leer), sec = $('#p-lectura');
+  if (!o) { sec.innerHTML = ''; setTimeout(() => { if (pila[pila.length - 1] === 'lectura') history.back(); }, 0); return; } // se ha borrado desde el editor
+  const m = o.metros || {};
+  const pre = o.col === 'plantilla' ? null : o.desde && DB.get(o.desde);
+  const bs = Natacion.leer(o.descripcion);
+  const estilos = [['crol', 'Crol'], ['espalda', 'Espalda'], ['braza', 'Braza'], ['otros', 'Otros']]
+    .map(([k, n]) => ({ k, n, v: k === 'otros' ? M.otrosMetros(m) : Number(m[k]) || 0 })).filter(x => x.v);
+  let h = '';
+  if (o.fecha) h += `<p class="lec-fecha">${M.mayus(M.larga(o.fecha))}${pre ? ` · ${esc(pre.nombre)}` : ''}</p>`;
+  if (m.total || o.duracion) h += `<div class="lec-cifras">${m.total ? `<span><b>${M.miles(m.total)}</b> m</span>` : ''}${o.duracion ? `<span><b>${esc(numTxt(o.duracion))}</b> min</span>` : ''}</div>`;
+  if (m.total && estilos.some(x => x.k !== 'otros')) {
+    h += `<div class="reparto lec-reparto">${estilos.map(x => `<div style="width:${(x.v / estilos.reduce((a, y) => a + y.v, 0)) * 100}%;background:${COLOR_ESTILO[x.k]}"></div>`).join('')}</div>
+      <div class="leyenda">${estilos.map(x => `<span><i style="background:${COLOR_ESTILO[x.k]}"></i>${x.n} ${M.miles(x.v)} m</span>`).join('')}</div>`;
+  }
+  h += bs.map(b => `<section class="lec-bloque">${b.titulo || b.metros ? `<header><h2>${esc(b.titulo || 'Series')}</h2>${b.metros ? `<b>${M.miles(b.metros)} m</b>` : ''}</header>` : ''}
+    ${b.filas.map(f => f.nota ? `<p class="lec-nota">${esc(f.nota)}</p>` : f.texto ? `<p class="lec-texto">${esc(f.texto)}</p>`
+      : `<div class="lec-serie"><b>${f.n ? `${f.n} × ` : ''}${M.miles(f.m)} m</b><span>${esc(f.que)}${f.como ? `<small>${esc(f.como)}</small>` : ''}</span>${f.descanso ? `<em title="Descanso">${ico('timer')}${esc(f.descanso)}</em>` : ''}</div>`).join('')}</section>`).join('');
+  if (o.col === 'plantilla') h += `<div class="fila-btn"><button class="btn primario ancho" data-accion="usar-hoy" data-id="${esc(o.id)}">${ico('play')}Apuntarlo hoy</button></div>`;
+  sec.innerHTML = h;
 }
 
 function tituloEditor() {
@@ -446,7 +482,7 @@ function filaTipo(t) {
 
 function pintarTipos() {
   const ds = tiposV('diario').sort(porNombre);
-  $('#p-tipos').innerHTML = `${botonOcultas('en-lista')}<div class="grupo-cab">${ico('star')}Puntual</div><div class="lista">${tiposV('puntual').sort(porNombre).map(filaTipo).join('')}</div>
+  $('#p-tipos').innerHTML = `<div class="grupo-cab">${ico('star')}Puntual</div><div class="lista">${tiposV('puntual').sort(porNombre).map(filaTipo).join('')}</div>
     <div class="fila-btn"><button class="btn ancho" data-accion="nuevo-tipo" data-g="puntual">${ico('plus')}Nueva categoría puntual</button></div>
     <div class="grupo-cab">${ico('repeat')}Diario · entrenamientos</div><div class="lista">${ds.filter(t => t.entreno).map(filaTipo).join('')}</div>
     <div class="grupo-cab">${ico('repeat')}Diario · otros</div><div class="lista">${ds.filter(t => !t.entreno).map(filaTipo).join('')}</div>
@@ -508,7 +544,7 @@ function pintarTipo() {
         <button type="button" class="chip${t.entreno ? ' activo' : ''}" data-accion="flag-tipo" data-f="entreno">${ico('barbell')}Es un entrenamiento</button>
         ${fm === 'campos' ? `<button type="button" class="chip${t.conFoto ? ' activo' : ''}" data-accion="flag-tipo" data-f="conFoto">${ico('camera')}Con foto</button>` : ''}</div></div>`;
   }
-  h += `<label class="interruptor caja-int"><span><b>Oculta por defecto</b><small>Ni la categoría ni sus registros salen en la app hasta que pulses «Mostrar ocultas».</small></span><input type="checkbox" data-accion="oculta-tipo"${t.oculta ? ' checked' : ''}></label>`;
+  h += `<label class="interruptor caja-int"><span><b>Oculta por defecto</b><small>Ni la categoría ni sus registros salen en la app hasta que toques el ojo de arriba a la derecha.</small></span><input type="checkbox" data-accion="oculta-tipo"${t.oculta ? ' checked' : ''}></label>`;
   h += `<div class="campo"><span>Color</span><div class="colores">${M.COLORES.map(c => `<button type="button" data-accion="color-tipo" data-c="${c}" style="--c:${M.tono(c)}" class="${t.color === c ? 'activo' : ''}" aria-label="Color"></button>`).join('')}</div></div>`;
   if (fm === 'campos') {
     h += `<div class="campo"><span>Campos</span><div class="lista">${filas}</div></div>
@@ -567,4 +603,4 @@ async function borrarTipo() {
   aviso('Categoría borrada');
 }
 
-(self.EXP_V = self.EXP_V || {}).editores = 'v9';
+(self.EXP_V = self.EXP_V || {}).editores = 'v10';

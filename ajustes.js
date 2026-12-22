@@ -599,4 +599,4 @@ async function accionAjustes(a, el) {
   }
 }
 
-(self.EXP_V = self.EXP_V || {}).ajustes = 'v9';
+(self.EXP_V = self.EXP_V || {}).ajustes = 'v10';

@@ -1,9 +1,9 @@
 // Experiencia · funcionamiento sin conexión
 // En cada cambio de la app hay que subir VERSION (v1, v2, v3…).
-const VERSION = 'v9';
+const VERSION = 'v10';
 const CACHE = 'experiencia-' + VERSION;
 const ARCHIVOS = [
-  './', './index.html', './styles.css', './manrope.woff2', './iconos.js', './cripto.js', './db.js', './modelo.js', './imagenes.js', './sync.js', './notion.js',
+  './', './index.html', './styles.css', './manrope.woff2', './iconos.js', './cripto.js', './db.js', './natacion.js', './modelo.js', './imagenes.js', './sync.js', './notion.js',
   './bloqueo.js', './vistas.js', './editores.js', './ajustes.js', './diag.js', './app.js',
   './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png'
 ];

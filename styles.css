@@ -463,8 +463,6 @@ button.cifra.activa { border-color: var(--c); outline: 1px solid var(--c); }
 /* categorías ocultas */
 .filtro-stats { display: flex; gap: 8px; align-items: flex-end; margin: 12px 0; }
 .filtro-stats .filtro-cat { flex: 1; min-width: 96px; margin: 0; }
-.b-ocultas { flex: none; padding: 0 12px; font-size: 14px; white-space: nowrap; }
-.b-ocultas.activo { background: var(--c-secundario); color: var(--c-sobre-secundario); } .b-ocultas.activo .duo { fill: currentColor; }
 .mini-i { width: 14px; height: 14px; margin-left: 4px; vertical-align: -2px; }
 button.cifra.oculta { border-style: dashed; border-bottom-style: solid; }
 .etq-oculta { display: inline-flex; align-items: center; gap: 3px; font-weight: 700; } .etq-oculta .i { width: 15px; height: 15px; }
@@ -472,8 +470,29 @@ button.cifra.oculta { border-style: dashed; border-bottom-style: solid; }
 .cifra span { line-height: 1.3; } .cifra span.est { color: var(--c-acento-trazo); font-weight: 700; }
 .barras .col .seg + .seg { border-bottom: 1px solid var(--c-superficie); }
 .filtros { margin-top: 12px; } #lista-diario .grupo-cab:first-child { margin-top: 12px; }
-.cal-ocultas { width: 100%; margin-top: 12px; }
-#lista-diario .cal-ocultas { margin: 12px 0 0; }
-.en-lista { width: 100%; margin: 12px 0 0; }
-#ocultas-reg .en-lista { margin: 0 0 10px; }
-#p-tipos .en-lista { margin: 4px 0 0; }
+
+/* ---------- v10: ojo de ocultas y lectura de natación ---------- */
+.b-barra { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--c-tinta-suave); }
+.b-barra[hidden] { display: none; }
+.b-barra.activo { color: var(--c-secundario); }
+.b-barra .duo { display: none; }
+#b-editar { color: var(--c-tinta); }
+.lec-fecha { margin: 4px 0 8px; font-size: 13px; color: var(--c-tinta-suave); }
+.lec-cifras { display: flex; gap: 24px; align-items: baseline; color: var(--c-tinta-suave); font-weight: 700; }
+.lec-cifras b { font-size: 34px; font-weight: 800; line-height: 1.1; color: var(--c-tinta); }
+.lec-reparto { height: 12px; margin: 10px 0 8px; }
+.lec-bloque { margin-top: 12px; padding: 0 12px; background: var(--c-superficie); border: 1px solid var(--c-borde); border-radius: var(--radio); }
+.lec-reparto + .leyenda { margin-bottom: 16px; }
+.lec-bloque header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 12px 0 10px; }
+.lec-bloque h2 { margin: 0; font-size: 17px; font-weight: 800; line-height: 1.25; }
+.lec-bloque header > b { flex: none; font-size: 17px; font-weight: 800; color: var(--c-acento-texto); font-variant-numeric: tabular-nums; }
+.lec-serie { display: grid; grid-template-columns: 104px 1fr auto; gap: 10px; align-items: center; min-height: 48px; padding: 7px 0; border-top: 1px solid var(--c-borde); }
+.lec-serie > b { font-size: 16px; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.lec-serie > span { font-size: 15px; line-height: 1.3; min-width: 0; overflow-wrap: anywhere; }
+.lec-serie small { display: block; font-size: 13px; color: var(--c-tinta-suave); }
+.lec-serie em { display: inline-flex; align-items: center; gap: 4px; font-style: normal; font-size: 14px; font-weight: 700; white-space: nowrap; }
+.lec-serie em .i { width: 17px; height: 17px; color: var(--c-acento-trazo); }
+.lec-nota { margin: 0; padding: 0 0 10px; font-size: 13px; color: var(--c-tinta-suave); }
+.lec-serie + .lec-nota, .lec-texto + .lec-nota { padding-top: 8px; border-top: 1px solid var(--c-borde); }
+.lec-texto { margin: 0; padding: 10px 0; font-size: 15px; border-top: 1px solid var(--c-borde); overflow-wrap: anywhere; }
+.lec-bloque > :first-child:not(header) { border-top: 0; }

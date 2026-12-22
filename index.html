@@ -16,6 +16,8 @@
   <header id="barra">
     <button id="b-atras" class="b-icono" aria-label="Atrás" hidden data-ico="caret-left"></button>
     <h1 id="titulo">Experiencia</h1>
+    <button id="b-editar" class="b-barra" data-accion="editar-lectura" aria-label="Editar" title="Editar" hidden data-ico="pencil-simple"></button>
+    <button id="b-ojo" class="b-barra" data-accion="ver-ocultas" hidden></button>
     <button id="b-nube" class="nube" aria-label="Guardar en Drive"><span class="nube-ic" data-ico="cloud-slash"></span><span id="n-cola"></span></button>
   </header>
 
@@ -27,6 +29,7 @@
     <section id="p-ajustes" class="pantalla" hidden></section>
     <section id="p-editor" class="pantalla" hidden></section>
     <section id="p-entreno" class="pantalla" hidden></section>
+    <section id="p-lectura" class="pantalla" hidden></section>
     <section id="p-plantillas" class="pantalla" hidden></section>
     <section id="p-tipos" class="pantalla" hidden></section>
     <section id="p-categoria" class="pantalla" hidden></section>
@@ -40,9 +43,10 @@
       <h2>Categorías y precargados</h2>
       <p>En Ajustes → <b>Categorías</b> cambias o creas categorías de los dos grupos. Las diarias pueden ser de cuatro formatos: <b>metros por estilo</b> (natación), <b>ejercicios con series</b> (fuerza), <b>distancia</b> (km, desnivel y duración) o <b>campos propios</b>.</p>
       <p>Cada categoría diaria tiene sus <b>precargados</b>: entrenamientos que repites (por ejemplo, «Técnica 2000»). Al añadir, eliges uno y sale relleno; si cambias algo, puedes guardarlo también en el precargado. Desde cualquier entrenamiento, «Guardar como precargado».</p>
+      <p>Los entrenamientos de natación guardados se abren en una vista de lectura: cada parte (calentamiento, principal…) con sus metros y una fila por serie, con el descanso aparte. Entiende líneas como «4 x 50 m crol (suave) – 15" descanso» y títulos como «Calentamiento (400 m):». Con el <b>lápiz</b> cambias el texto y los datos.</p>
       <p>En natación, «Otros» (calentamiento, pies, mariposa…) se calcula solo. En fuerza, «Copiar la última sesión» repite los ejercicios de la vez anterior.</p>
       <h2>Categorías ocultas</h2>
-      <p>Al crear o editar una categoría, puntual o diaria, activa <b>Oculta por defecto</b>: ni ella ni sus registros saldrán en el calendario, Registros, Listas, Estadísticas, Añadir o Ajustes → Categorías. El botón <b>Mostrar ocultas</b> las enseña en toda la app y las vuelve a esconder; al abrir la app siempre empiezan escondidas. Para apuntar algo en una de ellas, pulsa antes el botón.</p>
+      <p>Al crear o editar una categoría, puntual o diaria, activa <b>Oculta por defecto</b>: ni ella ni sus registros saldrán en el calendario, Registros, Listas, Estadísticas, Añadir o Ajustes → Categorías. El <b>ojo</b> de arriba a la derecha las enseña en toda la app y las vuelve a esconder; al abrir la app siempre empiezan escondidas. Para apuntar algo en una de ellas, toca antes el ojo.</p>
       <h2>Portadas y fotos</h2>
       <p>Busca la imagen en Chrome, mantenla pulsada y elige <b>Copiar imagen</b>. En la app, <b>Pegar</b>; si no funciona, mantén pulsada la zona «Mantén pulsado aquí y pega» y elige <b>Pegar</b>; o descárgala y usa <b>Galería</b>.</p>
       <h2>Importar de Notion</h2>
@@ -86,6 +90,7 @@
   <script src="iconos.js"></script>
   <script src="cripto.js"></script>
   <script src="db.js"></script>
+  <script src="natacion.js"></script>
   <script src="modelo.js"></script>
   <script src="imagenes.js"></script>
   <script src="sync.js"></script>
