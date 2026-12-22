@@ -4,7 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Experiencia</title>
-  <meta name="theme-color" content="#F6F3EF">
+  <meta name="theme-color" content="#ebdcc8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https: data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
@@ -12,9 +14,9 @@
 </head>
 <body>
   <header id="barra">
-    <button id="b-atras" class="b-icono" aria-label="Atrás" hidden>‹</button>
+    <button id="b-atras" class="b-icono" aria-label="Atrás" hidden data-ico="caret-left"></button>
     <h1 id="titulo">Experiencia</h1>
-    <button id="b-nube" class="nube" aria-label="Guardar en Drive"><span class="nube-ic">☁</span><span id="n-cola"></span></button>
+    <button id="b-nube" class="nube" aria-label="Guardar en Drive"><span class="nube-ic" data-ico="cloud-slash"></span><span id="n-cola"></span></button>
   </header>
 
   <main id="main">
@@ -31,16 +33,18 @@
     <section id="p-tipo" class="pantalla" hidden></section>
     <section id="p-ayuda" class="pantalla texto" hidden>
       <h2>Cómo funciona</h2>
-      <p>Todo se divide en dos grupos. <b>⭐ Puntual</b>: una obra o un evento (libros, cómics, series, películas, teatro, conciertos…). <b>🔁 Diario</b>: lo que haces en tu día a día (natación, fuerza, yoga, senderismo, limpieza de la férula, dibujo…) y la <b>Miscelánea</b>, para cualquier cosa sin categoría.</p>
-      <p>En el <b>calendario</b>, cada día muestra arriba las portadas (o iconos) de lo puntual y abajo un punto de color por cada categoría diaria. Debajo del mes tienes la leyenda de colores. Toca un día para ver todo, separado por grupos, y pulsa <b>＋ Añadir</b>.</p>
-      <p>En <b>Registros</b> están todos, con buscador y un desplegable para filtrar por grupo o categoría (en Listas, igual). Si te equivocas de categoría (un libro que era una película), cámbiala tocando la etiqueta de la categoría arriba del editor. En Ajustes → Categorías, cada categoría tiene un botón para ver sus elementos. En <b>Registros → Diario por categoría</b> tienes cada categoría diaria (natación, fuerza…) con sus precargados y su historial; con <b>▶</b> apuntas hoy un precargado. En <b>Listas</b> está lo que tienes <b>En proceso</b> y lo <b>Pendiente</b> (solo puntual); con <b>✔</b> pasa al calendario.</p>
-      <p>La valoración va de 1 a 5 estrellas. Lo mejor de lo mejor, márcalo además como <b>🌟 Imprescindible</b>.</p>
+      <p>Todo se divide en dos grupos. <b>Puntual</b>: una obra o un evento (libros, cómics, series, películas, teatro, conciertos…). <b>Diario</b>: lo que haces en tu día a día (natación, fuerza, yoga, senderismo, limpieza de la férula, dibujo…) y la <b>Miscelánea</b>, para cualquier cosa sin categoría.</p>
+      <p>En el <b>calendario</b>, cada día muestra arriba las portadas (o iconos) de lo puntual y abajo un punto de color por cada categoría diaria. Debajo del mes tienes la leyenda de colores. Toca un día para ver todo, separado por grupos, y pulsa <b>Añadir</b>.</p>
+      <p>En <b>Registros</b> están todos, con buscador y un desplegable para filtrar por grupo o categoría (en Listas, igual). Si te equivocas de categoría (un libro que era una película), cámbiala tocando la etiqueta de la categoría arriba del editor. En Ajustes → Categorías, cada categoría tiene un botón para ver sus elementos. En <b>Registros → Diario por categoría</b> tienes cada categoría diaria (natación, fuerza…) con sus precargados y su historial; con el botón de empezar apuntas hoy un precargado. En <b>Listas</b> está lo que tienes <b>En proceso</b> y lo <b>Pendiente</b> (solo puntual); con el botón de hecho pasa al calendario.</p>
+      <p>La valoración va de 1 a 5 estrellas. Lo mejor de lo mejor, márcalo además como <b>Imprescindible</b>.</p>
       <h2>Categorías y precargados</h2>
       <p>En Ajustes → <b>Categorías</b> cambias o creas categorías de los dos grupos. Las diarias pueden ser de cuatro formatos: <b>metros por estilo</b> (natación), <b>ejercicios con series</b> (fuerza), <b>distancia</b> (km, desnivel y duración) o <b>campos propios</b>.</p>
-      <p>Cada categoría diaria tiene sus <b>precargados</b>: entrenamientos que repites (por ejemplo, «Técnica 2000»). Al añadir, eliges uno y sale relleno; si cambias algo, puedes guardarlo también en el precargado. Desde cualquier entrenamiento, «☆ Guardar como precargado».</p>
+      <p>Cada categoría diaria tiene sus <b>precargados</b>: entrenamientos que repites (por ejemplo, «Técnica 2000»). Al añadir, eliges uno y sale relleno; si cambias algo, puedes guardarlo también en el precargado. Desde cualquier entrenamiento, «Guardar como precargado».</p>
       <p>En natación, «Otros» (calentamiento, pies, mariposa…) se calcula solo. En fuerza, «Copiar la última sesión» repite los ejercicios de la vez anterior.</p>
+      <h2>Categorías ocultas</h2>
+      <p>Al crear o editar una categoría, puntual o diaria, activa <b>Oculta por defecto</b>: ni ella ni sus registros saldrán en el calendario, Registros, Listas, Estadísticas, Añadir o Ajustes → Categorías. El botón <b>Mostrar ocultas</b> las enseña en toda la app y las vuelve a esconder; al abrir la app siempre empiezan escondidas. Para apuntar algo en una de ellas, pulsa antes el botón.</p>
       <h2>Portadas y fotos</h2>
-      <p>Busca la imagen en Chrome, mantenla pulsada y elige <b>Copiar imagen</b>. En la app, <b>📋 Pegar</b>; si no funciona, mantén pulsada la zona «Mantén pulsado aquí y pega» y elige <b>Pegar</b>; o descárgala y usa <b>🖼 Galería</b>.</p>
+      <p>Busca la imagen en Chrome, mantenla pulsada y elige <b>Copiar imagen</b>. En la app, <b>Pegar</b>; si no funciona, mantén pulsada la zona «Mantén pulsado aquí y pega» y elige <b>Pegar</b>; o descárgala y usa <b>Galería</b>.</p>
       <h2>Importar de Notion</h2>
       <p>En Notion: <b>⋯ → Exportar → Markdown y CSV</b>. En Ajustes → <b>Importar CSV de Notion</b>, elige el archivo que termina en <code>_all.csv</code>. Va a las categorías puntuales; <b>Finished</b> al calendario, Listening/Watching/Reading/Playing a <b>En proceso</b> y el resto a <b>Pendientes</b>. Puedes importar las veces que quieras sin duplicar.</p>
       <h2>Seguridad</h2>
@@ -60,17 +64,17 @@
         <li><b>Implementar → Nueva implementación</b> → <b>Aplicación web</b>. Ejecutar como: <b>Yo</b>. Quién tiene acceso: <b>Cualquier usuario</b>. Acepta los permisos.</li>
         <li>Copia la URL que termina en <code>/exec</code> y pégala en Ajustes → Drive, con la misma clave. Pulsa <b>Probar</b>.</li>
       </ol>
-      <p>El móvil manda: cada cambio se envía unos segundos después (o al volver internet). La nube ☁ muestra los cambios que faltan; tócala para enviarlos ya. Tras 10 claves erróneas, el script se bloquea 15 minutos.</p>
+      <p>El móvil manda: cada cambio se envía unos segundos después (o al volver internet). La nube muestra los cambios que faltan; tócala para enviarlos ya. Tras 10 claves erróneas, el script se bloquea 15 minutos.</p>
       <p>Si tenías una hoja de una versión anterior (sin cifrar): después de activar el cifrado usa una hoja nueva, borra la antigua y las portadas <code>.jpg</code> de «Experiencia - portadas», vacía la papelera y archiva la implementación antigua.</p>
     </section>
   </main>
 
   <nav id="nav">
-    <button data-tab="calendario"><span>📅</span>Calendario</button>
-    <button data-tab="lista"><span>☰</span>Registros</button>
-    <button data-tab="pendientes"><span>🔖</span>Listas</button>
-    <button data-tab="estadisticas"><span>📊</span>Estadísticas</button>
-    <button data-tab="ajustes"><span>⚙️</span>Ajustes</button>
+    <button data-tab="calendario"><span data-ico="calendar-blank"></span>Calendario</button>
+    <button data-tab="lista"><span data-ico="list-bullets"></span>Registros</button>
+    <button data-tab="pendientes"><span data-ico="bookmark-simple"></span>Listas</button>
+    <button data-tab="estadisticas"><span data-ico="chart-bar"></span>Estadísticas</button>
+    <button data-tab="ajustes"><span data-ico="gear-six"></span>Ajustes</button>
   </nav>
 
   <div id="modal" hidden><div class="modal-caja"></div></div>
@@ -79,6 +83,7 @@
   <input type="file" id="f-copia" accept=".json,application/json" hidden>
   <input type="file" id="f-notion" accept=".csv,text/csv,text/comma-separated-values" hidden>
 
+  <script src="iconos.js"></script>
   <script src="cripto.js"></script>
   <script src="db.js"></script>
   <script src="modelo.js"></script>

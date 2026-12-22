@@ -4,9 +4,9 @@
 // ---------- tema ----------
 function aplicarTema() {
   const tema = App.ajustes.tema || 'auto';
-  document.documentElement.dataset.tema = tema;
   const oscuro = tema === 'oscuro' || (tema === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
-  $('meta[name="theme-color"]').setAttribute('content', oscuro ? '#141210' : '#F6F3EF');
+  $('meta[name="theme-color"]').setAttribute('content', oscuro ? '#121714' : '#ebdcc8');
+  document.documentElement.dataset.tema = oscuro ? 'oscuro' : 'claro';
 }
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', aplicarTema);
 
@@ -15,37 +15,37 @@ function pintarAjustes() {
   const a = App.ajustes;
   const cif = Bloqueo.activo();
   const seguridad = cif
-    ? `<div class="bloque"><h3>🔒 Seguridad</h3>
+    ? `<div class="bloque"><h3>${ico('shield-check')}Seguridad</h3>
         <p>Cifrado activado. Tus datos, en este móvil, en la hoja y en Drive, solo se pueden leer con tu frase o con tu PIN. La app se bloquea al abrirla y si pasa más de 5 minutos en segundo plano.</p>
         <div class="fila-btn"><button class="btn" data-accion="cambiar-pin">Cambiar el PIN</button><button class="btn" data-accion="cambiar-frase">Cambiar la frase</button></div>
         <div id="huella-fila"></div>
-        <button class="btn ancho" data-accion="bloquear">🔒 Bloquear ahora</button>
-        <button class="btn ancho" data-accion="desactivar-cifrado">🔓 Desactivar el cifrado</button>
+        <button class="btn ancho" data-accion="bloquear">${ico('lock-simple')}Bloquear ahora</button>
+        <button class="btn ancho" data-accion="desactivar-cifrado">${ico('lock-simple-open')}Desactivar el cifrado</button>
         <p>Si olvidas el PIN, puedes entrar con la frase. <b>Si olvidas la frase, no hay forma de recuperar los datos.</b></p></div>`
-    : `<div class="bloque"><h3>🔓 Seguridad</h3>
+    : `<div class="bloque"><h3>${ico('lock-simple-open')}Seguridad</h3>
         <p>Tus datos están sin cifrar${Sync.configurado() ? ', también en la hoja de Google' : ''}. Al activar el cifrado, solo se podrán leer con tu frase o con un PIN de 6 cifras, y la app pedirá el PIN al abrirse.</p>
-        <button class="btn primario ancho" data-accion="activar-cifrado">🔒 Activar cifrado y PIN</button></div>`;
+        <button class="btn primario ancho" data-accion="activar-cifrado">${ico('lock-simple')}Activar cifrado y PIN</button></div>`;
   $('#p-ajustes').innerHTML = seguridad + `
-    <div class="bloque"><button class="fila-ir" data-accion="ir-tipos">Categorías</button><p>${M.tipos('puntual').length} puntuales y ${M.tipos('diario').length} diarias. Cambia sus campos, sus entrenamientos precargados o crea nuevas.</p></div>
-    <div class="bloque"><h3>Guardar en Drive</h3>
+    <div class="bloque"><button class="fila-ir" data-accion="ir-tipos"><span class="con-i">${ico('tag')}Categorías</span>${ico('caret-right')}</button><p>${tiposV('puntual').length} puntuales y ${tiposV('diario').length} diarias. Cambia sus campos, sus entrenamientos precargados o crea nuevas.</p></div>
+    <div class="bloque"><h3>${ico('cloud-arrow-up')}Guardar en Drive</h3>
       <label class="campo"><span>URL del script (termina en /exec)</span><input id="a-url" type="url" value="${esc(a.url)}" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></label>
       <label class="campo"><span>Clave del script (la misma que en CLAVE, 16 caracteres o más)</span><input id="a-clave" type="password" value="${esc(a.clave)}" autocomplete="off"></label>
       <label class="interruptor"><span>Enviar los cambios automáticamente</span><input type="checkbox" id="a-auto"${a.auto ? ' checked' : ''}></label>
       <div class="estado-sync" id="estado-sync"></div>
       <div class="fila-btn"><button class="btn" data-accion="probar">Probar</button><button class="btn primario" data-accion="sync">Enviar ahora</button></div>
-      <button class="btn ancho" data-accion="restaurar">⤓ Restaurar desde Drive</button>
-      <button class="fila-ir" data-accion="ir-ayuda">Cómo preparar la hoja de Google</button>
+      <button class="btn ancho" data-accion="restaurar">${ico('download-simple')}Restaurar desde Drive</button>
+      <button class="fila-ir" data-accion="ir-ayuda"><span class="con-i">${ico('question')}Cómo preparar la hoja de Google</span>${ico('caret-right')}</button>
     </div>
-    <div class="bloque"><h3>Importar de Notion</h3><p>Exporta tu base de datos de Notion como CSV y elígelo aquí. Puedes importarlo las veces que quieras: lo que ya esté se actualiza y no se duplica.</p>
-      <button class="btn ancho" data-accion="importar-notion">⤒ Importar CSV de Notion</button></div>
-    <div class="bloque"><h3>Tema</h3><div class="segmentos">${[['auto', 'Automático'], ['claro', 'Claro'], ['oscuro', 'Oscuro']].map(([k, t]) => `<button data-accion="tema" data-t="${k}" class="${a.tema === k ? 'activo' : ''}">${t}</button>`).join('')}</div></div>
-    <div class="bloque"><h3>Copia de seguridad</h3><p>Un archivo con todos los registros, listas, categorías, precargados y portadas${cif ? ', cifrado con tu frase' : ''}.</p>
+    <div class="bloque"><h3>${ico('note')}Importar de Notion</h3><p>Exporta tu base de datos de Notion como CSV y elígelo aquí. Puedes importarlo las veces que quieras: lo que ya esté se actualiza y no se duplica.</p>
+      <button class="btn ancho" data-accion="importar-notion">${ico('download-simple')}Importar CSV de Notion</button></div>
+    <div class="bloque"><h3>${ico('palette')}Tema</h3><div class="segmentos">${[['auto', 'Automático'], ['claro', 'Claro'], ['oscuro', 'Oscuro']].map(([k, t]) => `<button data-accion="tema" data-t="${k}" class="${a.tema === k ? 'activo' : ''}">${t}</button>`).join('')}</div></div>
+    <div class="bloque"><h3>${ico('floppy-disk')}Copia de seguridad</h3><p>Un archivo con todos los registros, listas, categorías, precargados y portadas${cif ? ', cifrado con tu frase' : ''}.</p>
       <div class="fila-btn"><button class="btn" data-accion="exportar">Exportar</button><button class="btn" data-accion="importar">Importar</button></div></div>
-    <div class="bloque"><h3>Datos del móvil</h3><p id="espacio">${DB.todos('registro').length} registros y ${DB.todos('pendiente').length} en tus listas.</p>
-      <button class="btn peligro ancho" data-accion="borrar-todo">Borrar todos los datos del móvil</button></div>
+    <div class="bloque"><h3>${ico('hard-drives')}Datos del móvil</h3><p id="espacio">${verDe('registro').length} registros y ${verDe('pendiente').length} en tus listas.</p>
+      <button class="btn peligro ancho" data-accion="borrar-todo">${ico('trash')}Borrar todos los datos del móvil</button></div>
     <details class="bloque" id="diag"><summary><b>Diagnóstico del almacenamiento</b></summary><div id="diag-txt"><p>Cargando…</p></div>
       <div class="fila-btn"><button class="btn" data-accion="diag-probar">Probar guardado</button></div></details>
-    <div class="bloque"><button class="fila-ir" data-accion="ir-ayuda">Ayuda</button></div>
+    <div class="bloque"><button class="fila-ir" data-accion="ir-ayuda"><span class="con-i">${ico('question')}Ayuda</span>${ico('caret-right')}</button></div>
     <div class="version" id="version"></div>`;
   let urlAntes = App.ajustes.url;
   $('#a-url').addEventListener('change', e => {
@@ -81,8 +81,8 @@ async function pintarHuella() {
   if (!caja || !(await Huella.disponible())) return;
   const on = !!Bloqueo.leer(Bloqueo.K.huella);
   caja.innerHTML = on
-    ? '<div class="interruptor"><span>☝️ Desbloquear con huella</span><button class="btn peque" data-accion="huella-off">Desactivar</button></div>'
-    : '<div class="interruptor"><span>☝️ Desbloquear con huella</span><button class="btn peque" data-accion="huella-on">Activar</button></div>';
+    ? `<div class="interruptor"><span class="con-i">${ico('fingerprint-simple')}Desbloquear con huella</span><button class="btn peque" data-accion="huella-off">Desactivar</button></div>`
+    : `<div class="interruptor"><span class="con-i">${ico('fingerprint-simple')}Desbloquear con huella</span><button class="btn peque" data-accion="huella-on">Activar</button></div>`;
 }
 
 async function pintarEstadoSync() {
@@ -114,7 +114,8 @@ async function pintarNube() {
   b.classList.toggle('girando', Sync.enCurso);
   b.classList.toggle('error', conf && !!Sync.estado.error);
   b.classList.toggle('ok', conf && !n && !Sync.estado.error);
-  $('#n-cola').textContent = n ? String(n) : conf ? '✓' : '';
+  $('#n-cola').textContent = n ? String(n) : '';
+  $('.nube-ic', b).innerHTML = ico(!conf ? 'cloud-slash' : Sync.estado.error ? 'cloud-x' : n || Sync.enCurso ? 'cloud-arrow-up' : 'cloud-check');
   pintarEstadoSync();
 }
 
@@ -133,7 +134,7 @@ async function comprobarHoja(manual) {
     const enClaro = (f.registros || 0) + (f.entrenamientos || 0) + (f.pendientes || 0) + (f.plantillas || 0);
     const cifradas = f.datos || 0;
     const enMovil = DB.todos('registro').length + DB.todos('pendiente').length;
-    if (manual) aviso(`Conectado con la hoja «${r.hoja}» ✔${r.cripto ? ' (cifrada)' : ''}`);
+    if (manual) aviso(`Conectado con la hoja «${r.hoja}»${r.cripto ? ' (cifrada)' : ''}`);
     if (r.cripto && !DB.cifrado()) {
       const q = await modal(`<h3>Esta hoja está cifrada</h3><p>Sus datos solo se pueden leer con tu frase de cifrado.</p>
         <p><b>Dejarla sin cifrar:</b> con tu frase, la app ${enMovil ? 'envía lo que hay en este móvil a la hoja' : 'trae tus datos al móvil'} y deja la hoja legible, sin PIN.</p>
@@ -165,7 +166,7 @@ async function restaurar(yaConfirmado) {
     aviso('Bajando los datos de Drive…', 60000);
     const r = await Sync.restaurar((h, t) => { if (t) aviso(`Bajando portadas: ${h} de ${t}…`, 60000); });
     await asegurarTipos();
-    aviso(`Restaurado: ${r.datos} datos y ${r.imagenes} portadas${r.fallos ? ` (${r.fallos} no se pudieron bajar)` : ''} ✔`, 5000);
+    aviso(`Restaurado: ${r.datos} datos y ${r.imagenes} portadas${r.fallos ? ` (${r.fallos} no se pudieron bajar)` : ''}`, 5000);
     if (r.enClaro) {
       await modal(`<h3>Datos sin cifrar en la hoja</h3><p>La hoja tenía datos de una versión anterior, sin cifrar. Ya están en el móvil, cifrados, y se enviarán cifrados a la pestaña «datos».</p>
         <p>Para que no quede nada legible, lo mejor es usar <b>una hoja nueva</b>: mira «Cómo preparar la hoja de Google» en la Ayuda.</p><div class="modal-botones"><button class="btn primario" data-r="ok">Entendido</button></div>`);
@@ -184,7 +185,7 @@ const campoSecreto = (name, txt, pin, extra = '') => `<label class="campo"><span
 
 async function ofrecerCifrado() {
   if (Bloqueo.activo() || pila.length > 1 || modalActual) return;
-  const r = await modal(`<h3>🔒 Protege tus datos</h3>
+  const r = await modal(`<h3>${ico('shield-check')}Protege tus datos</h3>
     <p>Puedes cifrar todo lo que guardas: en este móvil, en la hoja de Google y en las portadas de Drive. Solo se podrá leer con tu <b>frase de cifrado</b> o con un <b>PIN</b> de 6 cifras, que la app pedirá al abrirse.</p>
     <p>Si olvidas la frase, nadie podrá recuperar los datos.</p>
     <div class="modal-botones"><button class="btn" data-r="luego">Más tarde</button><button class="btn primario" data-r="si">Activar ahora</button></div>`);
@@ -229,10 +230,10 @@ async function activarCifrado() {
       }
     } catch (e) { drive = 'No se pudo enviar a Drive ahora (' + e.message + '). Se enviará más tarde.'; }
   }
-  aviso('Cifrado activado ✔', 2500);
+  aviso('Cifrado activado', 2500);
   Diag.testigo(); // la conexión con la hoja ya no se guarda fuera de lo cifrado
   mostrar();
-  await modal(`<h3>Cifrado activado ✔</h3>
+  await modal(`<h3>Cifrado activado</h3>
     <p>Desde ahora la app pedirá el PIN al abrirse.${drive ? ' ' + esc(drive) : ''}</p>
     ${Sync.configurado() ? `<p><b>Recomendado:</b> la hoja antigua guarda en su historial de versiones tus datos sin cifrar.</p>
     <ol class="pasos"><li>Crea una <b>hoja nueva</b>, pega el <code>Codigo.gs</code> de la v3 con una CLAVE nueva y publícalo.</li>
@@ -332,7 +333,7 @@ async function terminarSinCifrado() {
   Diag.testigo();
   E.mes = null; E.dia = M.hoy();
   mostrar(); pintarNube();
-  aviso('Cifrado desactivado ✔.' + enHoja, 9000);
+  aviso('Cifrado desactivado.' + enHoja, 9000);
 }
 
 async function cambiarPin() {
@@ -345,7 +346,7 @@ async function cambiarPin() {
   let dekX;
   try { dekX = await Cripto.abrir(Bloqueo.leer(Bloqueo.K.pin), r.datos.actual || '', true); } catch (e) { return aviso('El PIN actual no es correcto.', 4000); }
   Bloqueo.guardar(Bloqueo.K.pin, await Cripto.sobre(dekX, r.datos.pin));
-  aviso('PIN cambiado ✔');
+  aviso('PIN cambiado');
 }
 
 async function cambiarFrase() {
@@ -363,7 +364,7 @@ async function cambiarFrase() {
     try { await Sync.guardarCripto(nuevo, true); } catch (e) { return aviso('Hace falta conexión con la hoja para cambiar la frase: ' + e.message, 6000); }
   }
   Bloqueo.guardar(Bloqueo.K.frase, nuevo);
-  aviso('Frase cambiada ✔');
+  aviso('Frase cambiada');
 }
 
 async function activarHuella() {
@@ -374,7 +375,7 @@ async function activarHuella() {
   try { dekX = await Cripto.abrir(Bloqueo.leer(Bloqueo.K.pin), r.datos.pin || '', true); } catch (e) { return aviso('PIN incorrecto.', 4000); }
   try {
     Bloqueo.guardar(Bloqueo.K.huella, await Huella.registrar(dekX));
-    aviso('Huella activada ✔');
+    aviso('Huella activada');
   } catch (e) {
     aviso(e && e.message === 'sin-prf' ? 'Tu móvil o tu gestor de contraseñas no permite desbloquear esta app con la huella.' : e && e.name === 'NotAllowedError' ? 'Cancelado.' : 'No se pudo activar la huella.', 6000);
   }
@@ -484,7 +485,7 @@ async function importarNotion(archivo) {
   E.mes = null;
   mostrar();
   pintarNube();
-  aviso('Importado ✔', 2500);
+  aviso('Importado', 2500);
 }
 
 // ---------- copias de seguridad ----------
@@ -544,7 +545,7 @@ async function importar(archivo) {
   }
   await asegurarTipos();
   E.mes = null;
-  aviso('Copia importada ✔');
+  aviso('Copia importada');
   mostrar();
   pintarNube();
   Sync.programar(1500);
@@ -598,4 +599,4 @@ async function accionAjustes(a, el) {
   }
 }
 
-(self.EXP_V = self.EXP_V || {}).ajustes = 'v7';
+(self.EXP_V = self.EXP_V || {}).ajustes = 'v9';

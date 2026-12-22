@@ -1,7 +1,7 @@
 // Experiencia · núcleo: utilidades, navegación, calendario, añadir, acciones y arranque
 // (las vistas, los editores y los ajustes están en vistas.js, editores.js y ajustes.js)
 'use strict';
-(self.EXP_V = self.EXP_V || {}).app = 'v7';
+(self.EXP_V = self.EXP_V || {}).app = 'v9';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -48,7 +48,7 @@ const E = {
   filtroLista: 'todos', busca: '', limiteLista: 200, listaModo: 'todo', verCat: null, limiteCat: 100,
   filtroPend: 'todos', listaEstado: 'proceso',
   ordenReg: { k: 'fecha', dir: -1 }, ordenPend: { k: 'titulo', dir: 1 }, statsParam: {},
-  anio: new Date().getFullYear(), statsGrupo: 'puntual', statsCat: null,
+  anio: new Date().getFullYear(), statsGrupo: 'puntual', statsCat: null, verOcultas: false,
   grupoAnadir: 'puntual', elegirTipoId: null,
   edit: null, editOriginal: '', editModo: 'registro', esNuevo: false, imgsNuevas: [], imgInicial: null, actPlantilla: false,
   tipoEdit: null, tipoOriginal: '', tipoNuevo: false
@@ -205,14 +205,24 @@ function tarjeta(o, { fecha = false, lado = '', attr = `data-abrir="${esc(o.id)}
   return `<div class="tarjeta" ${attr}>${miniHtml(o)}<div class="txt">
     <div class="t1">${esc(M.titulo(o))}</div>
     ${sub ? `<div class="t2">${esc(sub)}</div>` : ''}
-    <div class="t3"><span class="etq" style="--c:${c}">${esc(M.nombreTipo(o))}</span>${e ? `<span class="est">${'★'.repeat(e)}</span>` : ''}${o.imprescindible ? '<span class="top" title="Imprescindible">🌟</span>' : ''}${fecha && o.fecha ? `<span>${M.corta(o.fecha)}</span>` : ''}</div>
+    <div class="t3"><span class="etq" style="--c:${c}">${esc(M.nombreTipo(o))}</span>${e ? `<span class="est">${ico('star-llena').repeat(e)}</span>` : ''}${o.imprescindible ? `<span class="top" title="Imprescindible">${ico('sparkle-llena')}</span>` : ''}${fecha && o.fecha ? `<span>${M.corta(o.fecha)}</span>` : ''}</div>
   </div>${lado}</div>`;
 }
+
+// ---------- categorías ocultas por defecto ----------
+// Hasta pulsar «Mostrar ocultas» es como si no existieran: ni en el calendario, ni en Registros, Listas,
+// Estadísticas, Añadir o Ajustes → Categorías. Solo cambia lo que se ve; los datos se guardan y envían igual.
+// Al abrir la app siempre empiezan escondidas (E.verOcultas no se guarda).
+const tipoOculto = id => !!(M.tipo(id) || {}).oculta;
+const seVe = o => E.verOcultas || !tipoOculto(o.tipoId);
+const tiposV = g => M.tipos(g).filter(t => E.verOcultas || !t.oculta);
+const verDe = col => DB.todos(col).filter(seVe);
+const botonOcultas = (clase = '', n = M.tipos().filter(t => t.oculta).length) => (n ? `<button class="btn b-ocultas${clase ? ' ' + clase : ''}${E.verOcultas ? ' activo' : ''}" data-accion="ver-ocultas" aria-pressed="${E.verOcultas}">${ico(E.verOcultas ? 'eye' : 'eye-slash')}<span>${E.verOcultas ? 'Esconder' : 'Mostrar'} ocultas (${n})</span></button>` : '');
 
 // ---------- calendario ----------
 function porDia() {
   const m = new Map();
-  DB.todos('registro').forEach(o => { if (!o.fecha) return; if (!m.has(o.fecha)) m.set(o.fecha, []); m.get(o.fecha).push(o); });
+  DB.todos('registro').forEach(o => { if (!o.fecha || !seVe(o)) return; if (!m.has(o.fecha)) m.set(o.fecha, []); m.get(o.fecha).push(o); });
   m.forEach(l => l.sort((a, b) => (a.creado || 0) - (b.creado || 0)));
   return m;
 }
@@ -227,7 +237,7 @@ function celdaHtml(l) {
     ? `<span class="p"><img data-img="${esc(o.imagen)}" alt=""></span>`
     : `<span class="p ic" style="--c:${M.color(o)}">${esc(M.icono(o))}</span>`)).join('') + (pun.length > 2 ? `<span class="mas">+${pun.length - 1}</span>` : '');
   const cats = [...new Set(dia.map(o => o.tipoId))];
-  const abajo = cats.slice(0, 5).map(id => `<i class="pt" style="background:${M.colorSeguro((M.tipo(id) || {}).color)}"></i>`).join('');
+  const abajo = cats.slice(0, 5).map(id => `<i class="pt" style="background:${M.tono((M.tipo(id) || {}).color)}"></i>`).join('');
   return `<span class="fila1">${arriba}</span><span class="fila2">${abajo}</span>`;
 }
 
@@ -249,14 +259,15 @@ function pintarCalendario() {
     celdas += `<button class="celda${f === hoy ? ' hoy' : ''}${f === E.dia ? ' sel' : ''}${dow >= 5 ? ' finde' : ''}" data-dia="${f}"><span class="num">${d}</span>${l.length ? celdaHtml(l) : ''}</button>`;
   }
   const leyenda = M.tipos('diario').filter(t => enMes.has(t.id))
-    .map(t => `<span><i style="background:${M.colorSeguro(t.color)}"></i>${esc(t.nombre)}</span>`).join('');
+    .map(t => `<span><i style="background:${M.tono(t.color)}"></i>${esc(t.nombre)}</span>`).join('');
   const sec = $('#p-calendario');
-  sec.innerHTML = `<div class="mes"><button class="flecha" data-accion="mes" data-d="-1" aria-label="Mes anterior">‹</button>
+  sec.innerHTML = `<div class="mes"><button class="flecha" data-accion="mes" data-d="-1" aria-label="Mes anterior">${ico('caret-left')}</button>
       <button id="mes-titulo" data-accion="mes-hoy">${M.mayus(M.MESES[m])} ${y}</button>
-      <button class="flecha" data-accion="mes" data-d="1" aria-label="Mes siguiente">›</button></div>
+      <button class="flecha" data-accion="mes" data-d="1" aria-label="Mes siguiente">${ico('caret-right')}</button></div>
     <div class="semana">${['L', 'M', 'X', 'J', 'V', 'S', 'D'].map(x => `<div>${x}</div>`).join('')}</div>
     <div class="cal" id="cal">${celdas}</div>
     ${leyenda ? `<div class="leyenda cal-leyenda">${leyenda}</div>` : ''}
+    ${botonOcultas('cal-ocultas')}
     <div class="dia" id="dia"></div>`;
   pintarDia(dias.get(E.dia) || []);
   Imagenes.pintar($('#cal'));
@@ -268,9 +279,9 @@ function pintarDia(l) {
   const pun = l.filter(o => !esDiario(o)), dia = l.filter(esDiario);
   let h = `<h2>${M.mayus(M.larga(E.dia))}</h2>`;
   if (!l.length) h += '<div class="vacio">Nada registrado este día</div>';
-  if (pun.length) h += `<div class="seccion-dia">⭐ Puntual</div><div class="lista">${pun.map(o => tarjeta(o)).join('')}</div>`;
-  if (dia.length) h += `<div class="seccion-dia">🔁 Diario</div><div class="lista">${dia.map(o => tarjeta(o)).join('')}</div>`;
-  h += '<div class="fila-btn"><button class="btn primario ancho" data-accion="anadir">＋ Añadir</button></div>';
+  if (pun.length) h += `<div class="seccion-dia">${ico('star')}Puntual</div><div class="lista">${pun.map(o => tarjeta(o)).join('')}</div>`;
+  if (dia.length) h += `<div class="seccion-dia">${ico('repeat')}Diario</div><div class="lista">${dia.map(o => tarjeta(o)).join('')}</div>`;
+  h += `<div class="fila-btn"><button class="btn primario ancho" data-accion="anadir">${ico('plus')}Añadir</button></div>`;
   caja.innerHTML = h;
   Imagenes.pintar(caja);
 }
@@ -320,18 +331,18 @@ const botonTipo = t => `<button data-r="t:${esc(t.id)}"><span>${esc(M.iconoSegur
 function anadirHtml() {
   const g = E.grupoAnadir;
   let h = `<h3>¿Qué quieres registrar?</h3>
-    <div class="segmentos" style="margin-bottom:6px"><button data-seg="puntual" class="${g === 'puntual' ? 'activo' : ''}">⭐ Puntual</button><button data-seg="diario" class="${g === 'diario' ? 'activo' : ''}">🔁 Diario</button></div>`;
+    <div class="segmentos" style="margin-bottom:6px"><button data-seg="puntual" class="${g === 'puntual' ? 'activo' : ''}">${ico('star')}Puntual</button><button data-seg="diario" class="${g === 'diario' ? 'activo' : ''}">${ico('repeat')}Diario</button></div>`;
   if (g === 'puntual') {
-    const pend = DB.todos('pendiente');
+    const pend = verDe('pendiente');
     h += `<div class="grupo-cab">Puntual <small>· una obra, un evento</small></div>
-      <div class="rejilla-tipos">${M.tipos('puntual').map(botonTipo).join('')}<button class="mas" data-r="nuevo:puntual"><span>＋</span>Otra categoría</button></div>`;
-    if (pend.length) h += `<div class="grupo-cab">Listas</div><button class="btn ancho" data-r="p">🔖 Uno de mis pendientes o en proceso (${pend.length})</button>`;
+      <div class="rejilla-tipos">${tiposV('puntual').map(botonTipo).join('')}<button class="mas" data-r="nuevo:puntual"><span>${ico('plus')}</span>Otra categoría</button></div>`;
+    if (pend.length) h += `<div class="grupo-cab">Listas</div><button class="btn ancho" data-r="p">${ico('bookmark-simple')}Uno de mis pendientes o en proceso (${pend.length})</button>`;
   } else {
-    const ds = M.tipos('diario').filter(t => t.id !== 'd-misc');
+    const ds = tiposV('diario').filter(t => t.id !== 'd-misc');
     const ent = ds.filter(t => t.entreno), otros = ds.filter(t => !t.entreno);
-    h += `<div class="grupo-cab">Entrenamientos</div><div class="rejilla-tipos">${ent.map(botonTipo).join('')}<button class="mas" data-r="nuevo:diario:entreno"><span>＋</span>Otra categoría</button></div>
-      <div class="grupo-cab">Otros diarios</div><div class="rejilla-tipos">${otros.map(botonTipo).join('')}<button class="mas" data-r="nuevo:diario"><span>＋</span>Otra categoría</button></div>`;
-    if (M.tipo('d-misc')) h += `<div class="grupo-cab">Miscelánea</div><button class="btn ancho" data-r="t:d-misc">✏️ Apuntar otra cosa</button>`;
+    h += `<div class="grupo-cab">Entrenamientos</div><div class="rejilla-tipos">${ent.map(botonTipo).join('')}<button class="mas" data-r="nuevo:diario:entreno"><span>${ico('plus')}</span>Otra categoría</button></div>
+      <div class="grupo-cab">Otros diarios</div><div class="rejilla-tipos">${otros.map(botonTipo).join('')}<button class="mas" data-r="nuevo:diario"><span>${ico('plus')}</span>Otra categoría</button></div>`;
+    if (tiposV('diario').some(t => t.id === 'd-misc')) h += `<div class="grupo-cab">Miscelánea</div><button class="btn ancho" data-r="t:d-misc">${ico('pencil-simple')}Apuntar otra cosa</button>`;
   }
   return h;
 }
@@ -370,7 +381,7 @@ function nuevoRegistro(tipoId, fecha) {
 }
 
 async function elegirPendiente() {
-  const l = DB.todos('pendiente').sort((a, b) => (a.estado === 'proceso' ? 0 : 1) - (b.estado === 'proceso' ? 0 : 1) || a.creado - b.creado);
+  const l = verDe('pendiente').sort((a, b) => (a.estado === 'proceso' ? 0 : 1) - (b.estado === 'proceso' ? 0 : 1) || a.creado - b.creado);
   const r = await modal(`<h3>¿Cuál has acabado el ${M.corta(E.dia)}?</h3><div class="lista">${l.map(o => tarjeta(o, { attr: `data-r="${esc(o.id)}"` })).join('')}</div>`);
   const p = r.v && DB.get(r.v);
   if (p) await convertir(p, E.dia);
@@ -458,7 +469,12 @@ async function accion(a, el) {
     case 'ver-portada':
       if (o && o.imagen) return modal(`<img class="ver-portada" data-img="${esc(o.imagen)}" data-grande="1" alt="Portada"><div class="modal-botones"><button class="btn" data-r="ok">Cerrar</button></div>`);
       return aviso('Copia una imagen y pulsa «Pegar», o elige una de la galería.');
-    case 'guardar-edit': if (await guardarEdicion()) { history.back(); aviso('Guardado ✔', 1500); } return;
+    case 'guardar-edit': {
+      if (!(await guardarEdicion())) return;
+      const escondido = E.edit && !seVe(E.edit);
+      history.back();
+      return escondido ? aviso('Guardado en una categoría oculta. Para verlo, pulsa «Mostrar ocultas».', 4000) : aviso('Guardado', 1500);
+    }
     case 'cancelar': return salirSinGuardar();
     case 'borrar-edit': return borrarEdicion();
     case 'hecho': return marcarHecho(el.dataset.id);
@@ -517,6 +533,7 @@ async function accion(a, el) {
     // estadísticas
     case 'anio': E.anio = Number(el.dataset.a); return pintarEstadisticas();
     case 'stats-grupo': E.statsGrupo = el.dataset.g; E.statsCat = null; return pintarEstadisticas();
+    case 'ver-ocultas': E.verOcultas = !E.verOcultas; return mostrar();
     case 'stats-cat': E.statsCat = E.statsCat === el.dataset.id ? null : el.dataset.id; pintarEstadisticas(); { const d = $('#stats-detalle'); if (d) d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } return;
     // categorías
     case 'ir-tipos': return irA('tipos');
@@ -529,6 +546,7 @@ async function accion(a, el) {
       return;
     case 'grupo-tipo': E.tipoEdit.grupo = el.dataset.g; if (el.dataset.g === 'puntual') E.tipoEdit.formato = 'campos'; return pintarTipo();
     case 'formato-tipo': return cambiarFormato(el.dataset.f);
+    case 'oculta-tipo': if (el.checked) E.tipoEdit.oculta = true; else delete E.tipoEdit.oculta; return;
     case 'flag-tipo': E.tipoEdit[el.dataset.f] = !E.tipoEdit[el.dataset.f]; el.classList.toggle('activo', !!E.tipoEdit[el.dataset.f]); return;
     case 'mas-campo':
       E.tipoEdit.campos.push({ id: 'c' + DB.uid().slice(0, 8), nombre: '', tipo: 'texto' });
@@ -542,7 +560,12 @@ async function accion(a, el) {
       return pintarTipo();
     }
     case 'campo-quitar': E.tipoEdit.campos.splice(Number(el.dataset.i), 1); return pintarTipo();
-    case 'guardar-tipo': if (await guardarTipo()) { history.back(); aviso('Categoría guardada ✔', 1500); } return;
+    case 'guardar-tipo': {
+      if (!(await guardarTipo())) return;
+      const escondida = E.tipoEdit.oculta && !E.verOcultas;
+      history.back();
+      return escondida ? aviso('Categoría guardada y oculta. Para verla, pulsa «Mostrar ocultas».', 4000) : aviso('Categoría guardada', 1500);
+    }
     case 'borrar-tipo': return borrarTipo();
     // ajustes y seguridad
     default: return accionAjustes(a, el);

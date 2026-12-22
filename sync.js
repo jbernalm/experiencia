@@ -126,7 +126,7 @@ const Sync = (() => {
       }
       aj().ultimaSync = Date.now();
       App.guardarAjustes();
-      if (manual) App.aviso('Todo guardado en Drive ✔');
+      if (manual) App.aviso('Todo guardado en Drive');
     } catch (e) {
       estado.error = e.message;
       if (manual) App.aviso(e.message, 6000);
@@ -205,4 +205,4 @@ const Sync = (() => {
     get enCurso() { return enCurso; }, get estado() { return estado; } };
 })();
 
-(self.EXP_V = self.EXP_V || {}).sync = 'v7';
+(self.EXP_V = self.EXP_V || {}).sync = 'v9';

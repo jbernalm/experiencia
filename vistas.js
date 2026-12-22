@@ -6,25 +6,26 @@ function pintarLista() {
   const sec = $('#p-lista');
   if (!sec.dataset.listo) {
     sec.innerHTML = `<div class="segmentos" id="modo-lista" style="margin-bottom:10px"></div>
-      <div id="lista-todo"><div class="buscar"><input type="search" id="busca" placeholder="Buscar título, autor, notas…" autocomplete="off"></div>
+      <div id="ocultas-reg"></div><div id="lista-todo"><div class="buscar"><input type="search" id="busca" placeholder="Buscar título, autor, notas…" autocomplete="off"></div>
       <div class="filtros"><label class="campo filtro-cat"><span>Categoría</span><select id="filtro-cat"></select></label><div class="campo orden" id="orden-reg-caja"></div></div><div id="res-lista"></div></div><div id="lista-diario"></div>`;
     sec.dataset.listo = '1';
     $('#busca').addEventListener('input', e => { E.busca = e.target.value; E.limiteLista = 200; pintarResLista(); });
   }
-  $('#modo-lista').innerHTML = [['todo', '☰ Todos los registros'], ['diario', '🔁 Diario por categoría']]
+  $('#modo-lista').innerHTML = [['todo', 'Todos'], ['diario', 'Diario por categoría']]
     .map(([k, n]) => `<button data-accion="lista-modo" data-m="${k}" class="${E.listaModo === k ? 'activo' : ''}">${n}</button>`).join('');
+  $('#ocultas-reg').innerHTML = botonOcultas('en-lista');
   $('#lista-todo').hidden = E.listaModo === 'diario';
   $('#lista-diario').hidden = E.listaModo !== 'diario';
   if (E.listaModo === 'diario') return pintarDiarioCats();
-  const regs = DB.todos('registro');
+  const regs = verDe('registro');
   const g = o => M.grupo(M.tipo(o.tipoId));
   const cuenta = id => regs.filter(o => o.tipoId === id).length;
-  const fijas = [['todos', 'Todas las categorías', regs.length], ['g:puntual', '⭐ Todo lo puntual', regs.filter(o => g(o) === 'puntual').length], ['g:diario', '🔁 Todo lo diario', regs.filter(o => g(o) === 'diario').length]];
-  const cats = catsOrdenadas(M.tipos(), cuenta, E.filtroLista);
+  const fijas = [['todos', 'Todas las categorías', regs.length], ['g:puntual', 'Todo lo puntual', regs.filter(o => g(o) === 'puntual').length], ['g:diario', 'Todo lo diario', regs.filter(o => g(o) === 'diario').length]];
+  const cats = catsOrdenadas(tiposV(), cuenta, E.filtroLista);
   if (![...fijas, ...cats].some(c => c[0] === E.filtroLista)) E.filtroLista = 'todos';
   $('#filtro-cat').innerHTML = opcionesFiltro(fijas, cats, E.filtroLista);
   const f = E.filtroLista;
-  const tsF = f === 'todos' ? M.tipos() : f.startsWith('g:') ? M.tipos(f.slice(2)) : [M.tipo(f)].filter(Boolean);
+  const tsF = f === 'todos' ? tiposV() : f.startsWith('g:') ? tiposV(f.slice(2)) : [M.tipo(f)].filter(Boolean);
   $('#orden-reg-caja').innerHTML = controlOrden('reg', opcionesOrden(tsF, [['fecha', 'Fecha'], ['titulo', 'Nombre'], ['categoria', 'Categoría']]), E.ordenReg, { k: 'fecha', dir: -1 });
   pintarResLista();
 }
@@ -32,7 +33,7 @@ function pintarLista() {
 function pintarResLista() {
   const f = E.filtroLista;
   const palabras = M.normalizar(E.busca).split(/\s+/).filter(Boolean);
-  let l = DB.todos('registro').filter(o => f === 'todos' || (f.startsWith('g:') ? M.grupo(M.tipo(o.tipoId)) === f.slice(2) : o.tipoId === f));
+  let l = verDe('registro').filter(o => f === 'todos' || (f.startsWith('g:') ? M.grupo(M.tipo(o.tipoId)) === f.slice(2) : o.tipoId === f));
   if (palabras.length) l = l.filter(o => { const t = M.textoBusqueda(o); return palabras.every(p => t.includes(p)); });
   ordenar(l, E.ordenReg);
   const res = $('#res-lista');
@@ -86,7 +87,7 @@ const dirPorDefecto = k => (['fecha', 'creado'].includes(k) || ['numero', 'valor
 function controlOrden(l, ops, orden, def) {
   if (!ops.some(o => o[0] === orden.k)) { orden.k = def.k; orden.dir = def.dir; }
   const numerico = ['fecha', 'creado'].includes(orden.k) || ['numero', 'valoracion', 'fecha'].includes(tipoCampoOrden(orden.k));
-  const txt = numerico ? (orden.dir < 0 ? (['fecha', 'creado'].includes(orden.k) ? '↓ Nuevos' : '↓ Mayor') : (['fecha', 'creado'].includes(orden.k) ? '↑ Antiguos' : '↑ Menor')) : (orden.dir > 0 ? 'A→Z' : 'Z→A');
+  const txt = numerico ? (orden.dir < 0 ? (['fecha', 'creado'].includes(orden.k) ? ico('arrow-down') + 'Nuevos' : ico('arrow-down') + 'Mayor') : (['fecha', 'creado'].includes(orden.k) ? ico('arrow-up') + 'Antiguos' : ico('arrow-up') + 'Menor')) : (orden.dir > 0 ? 'A→Z' : 'Z→A');
   return `<span>Ordenar por</span><div class="fila-orden"><select id="orden-${l}">${ops.map(([k, n]) => `<option value="${esc(k)}"${k === orden.k ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>
     <button type="button" class="btn" data-accion="orden-dir" data-l="${l}" title="Cambiar el sentido">${txt}</button></div>`;
 }
@@ -131,21 +132,21 @@ const registrosDe = id => DB.todos('registro').filter(o => o.tipoId === id).sort
 
 function pintarDiarioCats() {
   const anio = String(new Date().getFullYear());
-  const filas = M.tipos('diario').map(t => {
+  const ds = tiposV('diario');
+  const filas = ds.map(t => {
     const l = registrosDe(t.id);
     const deAnio = l.filter(o => o.fecha && o.fecha.startsWith(anio));
     const res = resumenDiario(t, deAnio);
     const ult = l.find(o => o.fecha);
     const np = plantillasDe(t.id).length;
-    return `<div class="tarjeta" data-accion="ver-cat" data-id="${esc(t.id)}"><div class="mini" style="--c:${M.colorSeguro(t.color)};height:50px">${esc(M.iconoSeguro(t.icono))}</div><div class="txt">
+    return `<div class="tarjeta" data-accion="ver-cat" data-id="${esc(t.id)}"><div class="mini" style="--c:${M.tono(t.color)};height:50px">${esc(M.iconoSeguro(t.icono))}</div><div class="txt">
       <div class="t1">${esc(t.nombre)}</div>
       <div class="t2">${deAnio.length} en ${anio}${res ? ' · ' + esc(res) : ''}${ult ? ' · último ' + M.corta(ult.fecha) : ''}</div>
-      <div class="t3">${l.length === 1 ? '1 registro' : l.length + ' registros'}${t.fijo ? '' : ` · ${np === 1 ? '1 precargado' : np + ' precargados'}`}</div></div><span class="flecha-der">›</span></div>`;
+      <div class="t3">${l.length === 1 ? '1 registro' : l.length + ' registros'}${t.fijo ? '' : ` · ${np === 1 ? '1 precargado' : np + ' precargados'}`}${t.oculta ? `<span class="etq-oculta">${ico('eye-slash')}Oculta</span>` : ''}</div></div><span class="flecha-der">${ico('caret-right')}</span></div>`;
   });
-  const ds = M.tipos('diario');
-  $('#lista-diario').innerHTML = `<div class="grupo-cab">🔁 Entrenamientos</div><div class="lista">${filas.filter((_, i) => ds[i].entreno).join('') || '<div class="vacio">Ninguno.</div>'}</div>
-    <div class="grupo-cab">🔁 Otros</div><div class="lista">${filas.filter((_, i) => !ds[i].entreno).join('') || '<div class="vacio">Ninguno.</div>'}</div>
-    <div class="fila-btn"><button class="btn ancho" data-accion="nuevo-tipo" data-g="diario">＋ Nueva categoría diaria</button></div>`;
+  $('#lista-diario').innerHTML = `<div class="grupo-cab">${ico('repeat')}Entrenamientos</div><div class="lista">${filas.filter((_, i) => ds[i].entreno).join('') || '<div class="vacio">Ninguno.</div>'}</div>
+    <div class="grupo-cab">${ico('repeat')}Otros</div><div class="lista">${filas.filter((_, i) => !ds[i].entreno).join('') || '<div class="vacio">Ninguno.</div>'}</div>
+    <div class="fila-btn"><button class="btn ancho" data-accion="nuevo-tipo" data-g="diario">${ico('plus')}Nueva categoría diaria</button></div>`;
 }
 
 // Una categoría diaria: resumen, sus precargados y su historial
@@ -158,22 +159,22 @@ function pintarCategoria() {
   const deAnio = l.filter(o => o.fecha && o.fecha.startsWith(anio));
   const res = resumenDiario(t, deAnio);
   const ult = l.find(o => o.fecha);
-  const c = M.colorSeguro(t.color);
+  const c = M.tono(t.color);
   let h = `<div class="cifras" style="margin-bottom:12px">
       <div class="cifra" style="--c:${c}"><b>${deAnio.length}</b><span>En ${anio}</span></div>
       ${res ? `<div class="cifra" style="--c:${c}"><b>${esc(res.split(' ')[0])}</b><span>${esc(res.split(' ').slice(1).join(' '))} en ${anio}</span></div>` : ''}
       <div class="cifra" style="--c:${c}"><b>${l.length}</b><span>Siempre</span></div>
       ${ult ? `<div class="cifra" style="--c:${c}"><b>${M.corta(ult.fecha).slice(0, 5)}</b><span>Último</span></div>` : ''}</div>
-    <div class="fila-btn"><button class="btn primario ancho" data-accion="cat-anadir">＋ Añadir hoy</button></div>`;
+    <div class="fila-btn"><button class="btn primario ancho" data-accion="cat-anadir">${ico('plus')}Añadir hoy</button></div>`;
   if (!t.fijo) {
     const ps = plantillasDe(t.id);
     h += `<div class="grupo-cab">${t.entreno ? 'Entrenamientos precargados' : 'Precargados'}</div>
       <div class="lista">${ps.map(p => `<div class="campo-fila"><div class="arriba"><span class="pl-nombre" data-accion="editar-plantilla" data-id="${esc(p.id)}"><b>${esc(p.nombre)}</b><small>${esc(M.detalles(p))}</small></span>
-        <button type="button" class="b-x" data-accion="usar-hoy" data-id="${esc(p.id)}" aria-label="Usar hoy" title="Apuntarlo hoy">▶</button>
-        <button type="button" class="b-x" data-accion="editar-plantilla" data-id="${esc(p.id)}" aria-label="Editar">✏️</button>
-        <button type="button" class="b-x" data-accion="borrar-plantilla" data-id="${esc(p.id)}" aria-label="Borrar">✕</button></div></div>`).join('')
+        <button type="button" class="b-x" data-accion="usar-hoy" data-id="${esc(p.id)}" aria-label="Usar hoy" title="Apuntarlo hoy">${ico('play')}</button>
+        <button type="button" class="b-x" data-accion="editar-plantilla" data-id="${esc(p.id)}" aria-label="Editar">${ico('pencil-simple')}</button>
+        <button type="button" class="b-x" data-accion="borrar-plantilla" data-id="${esc(p.id)}" aria-label="Borrar">${ico('trash')}</button></div></div>`).join('')
         || '<div class="vacio">Todavía no hay ninguno. Guarda aquí los que repites (por ejemplo, «Técnica 2000» o «Pierna»).</div>'}</div>
-      <div class="fila-btn"><button class="btn ancho" data-accion="nueva-plantilla" data-id="${esc(t.id)}">＋ ${t.entreno ? 'Entrenamiento precargado' : 'Precargado'}</button></div>`;
+      <div class="fila-btn"><button class="btn ancho" data-accion="nueva-plantilla" data-id="${esc(t.id)}">${ico('plus')}${t.entreno ? 'Entrenamiento precargado' : 'Precargado'}</button></div>`;
   }
   h += `<div class="grupo-cab">Historial</div>`;
   if (!l.length) h += '<div class="vacio">Todavía no has apuntado nada.</div>';
@@ -188,7 +189,7 @@ function pintarCategoria() {
     h += '</div>';
     if (l.length > E.limiteCat) h += `<div class="fila-btn"><button class="btn ancho" data-accion="mas-cat">Mostrar más (${l.length - E.limiteCat})</button></div>`;
   }
-  h += `<div class="fila-btn"><button class="btn ancho" data-accion="gestionar-tipo" data-id="${esc(t.id)}">⚙️ Editar la categoría</button></div>`;
+  h += `<div class="fila-btn"><button class="btn ancho" data-accion="gestionar-tipo" data-id="${esc(t.id)}">${ico('gear-six')}Editar la categoría</button></div>`;
   sec.innerHTML = h;
   Imagenes.pintar(sec);
 }
@@ -196,21 +197,22 @@ function pintarCategoria() {
 // ---------- listas: en proceso y pendientes (solo categorías puntuales) ----------
 function pintarPendientes() {
   const est = E.listaEstado;
-  const todos = DB.todos('pendiente');
+  const todos = verDe('pendiente');
   const deEste = todos.filter(o => (o.estado || 'pendiente') === est);
-  const ts = M.tipos('puntual');
+  const ts = tiposV('puntual');
   const cuenta = id => deEste.filter(o => o.tipoId === id).length;
-  if (E.filtroPend !== 'todos' && !M.tipo(E.filtroPend)) E.filtroPend = 'todos';
+  if (E.filtroPend !== 'todos' && !ts.some(t => t.id === E.filtroPend)) E.filtroPend = 'todos';
   const cats = catsOrdenadas(ts, cuenta, E.filtroPend);
   const l = ordenar(deEste.filter(o => E.filtroPend === 'todos' || o.tipoId === E.filtroPend), E.ordenPend);
   const tsF = E.filtroPend === 'todos' ? ts : [M.tipo(E.filtroPend)].filter(Boolean);
   const orden = controlOrden('pend', opcionesOrden(tsF, [['titulo', 'Nombre'], ['creado', 'Fecha de alta'], ['categoria', 'Categoría']]), E.ordenPend, { k: 'titulo', dir: 1 });
   const nProc = todos.filter(o => o.estado === 'proceso').length;
   const sec = $('#p-pendientes');
-  sec.innerHTML = `<div class="fila-btn"><button class="btn primario ancho" data-accion="nuevo-pendiente">＋ ${est === 'proceso' ? 'Añadir a «En proceso»' : 'Apuntar pendiente'}</button></div>
-    <div class="segmentos">${[['proceso', '▶ En proceso', nProc], ['pendiente', '🔖 Pendientes', todos.length - nProc]].map(([k, n, c]) => `<button data-accion="lista-estado" data-e="${k}" class="${est === k ? 'activo' : ''}">${n} (${c})</button>`).join('')}</div>
+  sec.innerHTML = `<div class="fila-btn"><button class="btn primario ancho" data-accion="nuevo-pendiente">${ico('plus')}${est === 'proceso' ? 'Añadir a «En proceso»' : 'Apuntar pendiente'}</button></div>
+    <div class="segmentos">${[['proceso', `${ico('play')}En proceso`, nProc], ['pendiente', `${ico('bookmark-simple')}Pendientes`, todos.length - nProc]].map(([k, n, c]) => `<button data-accion="lista-estado" data-e="${k}" class="${est === k ? 'activo' : ''}">${n} (${c})</button>`).join('')}</div>
+    ${botonOcultas('en-lista')}
     <div class="filtros"><label class="campo filtro-cat"><span>Categoría</span><select id="filtro-pend">${opcionesFiltro([['todos', 'Todas las categorías', deEste.length]], cats, E.filtroPend)}</select></label><div class="campo orden">${orden}</div></div>
-    <div class="lista">${l.map(o => tarjeta(o, { lado: `<button class="accion-lado" data-accion="hecho" data-id="${esc(o.id)}" aria-label="Ya lo he acabado">✔</button>` })).join('')
+    <div class="lista">${l.map(o => tarjeta(o, { lado: `<button class="accion-lado" data-accion="hecho" data-id="${esc(o.id)}" aria-label="Ya lo he acabado">${ico('check')}</button>` })).join('')
       || `<div class="vacio">${est === 'proceso' ? 'Aquí va lo que estás leyendo, viendo, escuchando o jugando.' : 'Aquí puedes apuntar libros por leer, películas por ver, conciertos…'}</div>`}</div>`;
   $('#titulo').textContent = PANT.pendientes.titulo();
   Imagenes.pintar(sec);
@@ -219,7 +221,7 @@ function pintarPendientes() {
 async function nuevoPendiente() {
   let tipoId = E.filtroPend !== 'todos' ? E.filtroPend : null;
   if (!tipoId) {
-    const r = await modal(`<h3>${E.listaEstado === 'proceso' ? '¿Qué has empezado?' : '¿Qué quieres apuntar?'}</h3><div class="rejilla-tipos">${M.tipos('puntual').map(botonTipo).join('')}</div>`);
+    const r = await modal(`<h3>${E.listaEstado === 'proceso' ? '¿Qué has empezado?' : '¿Qué quieres apuntar?'}</h3><div class="rejilla-tipos">${tiposV('puntual').map(botonTipo).join('')}</div>`);
     if (!r.v) return;
     tipoId = r.v.slice(2);
   }
@@ -229,33 +231,36 @@ async function nuevoPendiente() {
 
 // ---------- estadísticas ----------
 const MES_CORTO = ['E', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
-const COLOR_ESTILO = { crol: '#1E88E5', espalda: '#26A69A', braza: '#F9A825', otros: '#9E9E9E' };
+const COLOR_ESTILO = { crol: 'var(--c-secundario)', espalda: 'var(--k12)', braza: 'var(--c-acento)', otros: 'var(--k17)' };
 
 function barras(cols, fmt = v => M.miles(v)) {
   const max = Math.max(1, ...cols.map(c => c.total));
-  return `<div class="barras">${cols.map(c => `<div class="col">${c.segs.filter(s => s.v).map(s => `<div class="seg" style="height:${(s.v / max) * 100}%;background:${s.color}"></div>`).join('')}${c.total ? `<span class="v" style="bottom:calc(${(c.total / max) * 100}% + 1px)">${fmt(c.total)}</span>` : ''}</div>`).join('')}</div>
-    <div class="ejes">${cols.map(c => `<span>${c.etq}</span>`).join('')}</div>`;
+  return `<div class="barras">${cols.map(c => `<div class="col${c.actual ? ' actual' : ''}">${c.segs.filter(s => s.v).map(s => `<div class="seg" style="height:${(s.v / max) * 100}%;background:${s.color}"></div>`).join('')}${c.total ? `<span class="v" style="bottom:calc(${(c.total / max) * 100}% + 1px)">${fmt(c.total)}</span>` : ''}</div>`).join('')}</div>
+    <div class="ejes">${cols.map(c => `<span${c.actual ? ' class="actual"' : ''}>${c.etq}</span>`).join('')}</div>`;
 }
 const corto = v => (v >= 10000 ? Math.round(v / 1000) + 'k' : v >= 1000 ? (v / 1000).toFixed(1).replace('.', ',') + 'k' : String(Math.round(v * 10) / 10).replace('.', ','));
 const horas = min => (Math.round(min / 6) / 10).toLocaleString('es-ES');
 const media = l => (l.length ? l.reduce((a, b) => a + b, 0) / l.length : 0);
 
 function pintarEstadisticas() {
-  const regs = DB.todos('registro');
+  const regs = verDe('registro');
   const anios = [...new Set(regs.filter(o => o.fecha).map(o => Number(o.fecha.slice(0, 4))))];
   if (!anios.includes(new Date().getFullYear())) anios.push(new Date().getFullYear());
   anios.sort((a, b) => b - a);
   if (E.anio && !anios.includes(E.anio)) E.anio = anios[0];
   const A = E.anio, G = E.statsGrupo;
-  const ts = M.tipos(G);
+  const deAnio = A ? regs.filter(o => o.fecha && o.fecha.startsWith(A + '-')) : regs;
+  const ts = tiposV(G);
   const ids = new Set(ts.map(t => t.id));
-  const sel = (A ? regs.filter(o => o.fecha && o.fecha.startsWith(A + '-')) : regs).filter(o => ids.has(o.tipoId));
+  const sel = deAnio.filter(o => ids.has(o.tipoId));
   const periodos = A ? MES_CORTO.map((e, i) => ({ etq: e, clave: `${A}-${M.pad(i + 1)}` })) : [...anios].reverse().map(y => ({ etq: String(y).slice(2), clave: String(y) }));
+  const esActual = p => M.hoy().startsWith(p.clave);
   const enPeriodo = (o, p) => !!o.fecha && o.fecha.startsWith(p.clave);
   const usados = ts.filter(t => sel.some(o => o.tipoId === t.id));
 
-  let h = `<div class="segmentos" style="margin-bottom:8px"><button data-accion="stats-grupo" data-g="puntual" class="${G === 'puntual' ? 'activo' : ''}">⭐ Puntual</button><button data-accion="stats-grupo" data-g="diario" class="${G === 'diario' ? 'activo' : ''}">🔁 Diario</button></div>
-    <label class="campo filtro-cat"><span>Año</span><select id="stats-anio">${anios.map(y => `<option value="${y}"${A === y ? ' selected' : ''}>${y}</option>`).join('')}<option value="0"${!A ? ' selected' : ''}>Siempre</option></select></label>`;
+  let h = `<div class="segmentos" style="margin-bottom:8px"><button data-accion="stats-grupo" data-g="puntual" class="${G === 'puntual' ? 'activo' : ''}">${ico('star')}Puntual</button><button data-accion="stats-grupo" data-g="diario" class="${G === 'diario' ? 'activo' : ''}">${ico('repeat')}Diario</button></div>
+    <div class="filtro-stats"><label class="campo filtro-cat"><span>Año</span><select id="stats-anio">${anios.map(y => `<option value="${y}"${A === y ? ' selected' : ''}>${y}</option>`).join('')}<option value="0"${!A ? ' selected' : ''}>Siempre</option></select></label>
+      ${botonOcultas()}</div>`;
 
   if (!sel.length) {
     $('#p-estadisticas').innerHTML = h + `<div class="vacio">No hay registros ${G === 'diario' ? 'diarios' : 'puntuales'} ${A ? 'en ' + A : 'todavía'}.</div>`;
@@ -264,11 +269,11 @@ function pintarEstadisticas() {
 
   // 1) gráfica arriba
   const cols = periodos.map(p => {
-    const segs = usados.map(t => ({ v: sel.filter(o => o.tipoId === t.id && enPeriodo(o, p)).length, color: M.colorSeguro(t.color) }));
-    return { etq: p.etq, segs, total: segs.reduce((a, s) => a + s.v, 0) };
+    const segs = usados.map(t => ({ v: sel.filter(o => o.tipoId === t.id && enPeriodo(o, p)).length, color: M.tono(t.color) }));
+    return { etq: p.etq, actual: esActual(p), segs, total: segs.reduce((a, s) => a + s.v, 0) };
   });
   h += `<div class="bloque"><h3>Registros por ${A ? 'mes' : 'año'}${A ? ' · ' + A : ''}</h3>${barras(cols)}
-    <div class="leyenda">${usados.map(t => `<span><i style="background:${M.colorSeguro(t.color)}"></i>${esc(M.plural(t))}</span>`).join('')}</div></div>`;
+    <div class="leyenda">${usados.map(t => `<span><i style="background:${M.tono(t.color)}"></i>${esc(M.plural(t))}${t.oculta ? ico('eye-slash', 'mini-i') : ''}</span>`).join('')}</div></div>`;
 
   // 1b) datos de dentro de los elementos (páginas, capítulos, metros, km…)
   const datos = datosInternos(usados, sel);
@@ -281,9 +286,9 @@ function pintarEstadisticas() {
     const extra = [];
     const cv = M.campoValoracion(t);
     const vals = cv ? l.map(o => Number(o.valores[cv.id]) || 0).filter(Boolean) : [];
-    if (vals.length) extra.push(`<span class="est">★ ${media(vals).toFixed(1).replace('.', ',')}</span>`);
+    if (vals.length) extra.push(`<span class="est">${ico('star-llena')}${media(vals).toFixed(1).replace('.', ',')}</span>`);
     const top = l.filter(o => o.imprescindible).length;
-    if (top) extra.push(`<span>🌟 ${top}</span>`);
+    if (top) extra.push(`<span class="est">${ico('sparkle-llena')}${top}</span>`);
     if (t.campos.find(c => c.id === 'paginas')) { const p = l.reduce((a, o) => a + (Number(num(o.valores.paginas)) || 0), 0); if (p) extra.push(`<span>${M.miles(p)} pág.</span>`); }
     const fm = M.formato(t);
     if (fm === 'natacion') extra.push(`<span>${corto(l.reduce((a, o) => a + (Number(o.metros && o.metros.total) || 0), 0) / 1000)} km</span>`);
@@ -291,9 +296,9 @@ function pintarEstadisticas() {
     if (fm === 'ejercicios') { const n = new Set(); l.forEach(o => (o.ejercicios || []).forEach(e => e.nombre && n.add(M.normalizar(e.nombre)))); if (n.size) extra.push(`<span>${n.size} ${n.size === 1 ? "ejercicio" : "ejercicios"}</span>`); }
     const min = l.reduce((a, o) => a + (Number(o.duracion) || Number(num(o.valores && o.valores.duracion)) || 0), 0);
     if (min && fm !== 'natacion') extra.push(`<span>${horas(min)} h</span>`);
-    return `<button class="cifra${E.statsCat === t.id ? ' activa' : ''}" data-accion="stats-cat" data-id="${esc(t.id)}" style="--c:${M.colorSeguro(t.color)}"><b>${l.length}</b><span>${esc(M.iconoSeguro(t.icono))} ${esc(M.plural(t))}</span>${extra.length ? '<div class="extra">' + extra.join('') + '</div>' : ''}</button>`;
+    return `<button class="cifra${E.statsCat === t.id ? ' activa' : ''}${t.oculta ? ' oculta' : ''}" data-accion="stats-cat" data-id="${esc(t.id)}" style="--c:${M.tono(t.color)}"><b>${l.length}</b><span>${esc(M.iconoSeguro(t.icono))} ${esc(M.plural(t))}${t.oculta ? ico('eye-slash', 'mini-i') : ''}</span>${extra.length ? '<div class="extra">' + extra.join('') + '</div>' : ''}</button>`;
   }).join('');
-  h += `<div class="bloque"><h3>Por categoría</h3><div class="cifras">${cifras}<div class="cifra"><b>${dias}</b><span>📅 Días con algo</span></div></div>
+  h += `<div class="bloque"><h3>Por categoría</h3><div class="cifras">${cifras}<div class="cifra"><b>${dias}</b><span>Días con algo</span></div></div>
     <p>Toca una categoría para ver su detalle.</p></div>`;
 
   // 3) detalle de la categoría elegida
@@ -343,15 +348,14 @@ function datosInternos(ts, sel) {
   const minE = sel.reduce((a, o) => { const t = M.tipo(o.tipoId); return a + (t && M.esEntreno(t) ? (Number(o.duracion) || 0) : 0); }, 0);
   if (minE) r.push({ v: horas(minE), n: 'horas de entrenamiento' });
   const cvs = sel.map(o => { const cv = M.campoValoracion(M.tipo(o.tipoId) || { campos: [] }); return cv ? Number(o.valores[cv.id]) || 0 : 0; }).filter(Boolean);
-  if (cvs.length) r.push({ v: '★ ' + media(cvs).toFixed(1).replace('.', ','), n: 'valoración media' });
+  if (cvs.length) r.push({ v: ico('star-llena') + media(cvs).toFixed(1).replace('.', ','), n: 'valoración media' });
   const top = sel.filter(o => o.imprescindible).length;
-  if (top) r.push({ v: '🌟 ' + top, n: 'imprescindibles' });
+  if (top) r.push({ v: ico('sparkle-llena') + top, n: 'imprescindibles' });
   return r;
 }
 
 function detalleCategoria(t, l, periodos, enPeriodo, A) {
-  const c = M.colorSeguro(t.color);
-  const porPeriodo = (valor, fmt) => barras(periodos.map(p => { const v = l.filter(o => enPeriodo(o, p)).reduce((a, o) => a + valor(o), 0); return { etq: p.etq, total: v, segs: [{ v, color: c }] }; }), fmt);
+  const porPeriodo = (valor, fmt) => barras(periodos.map(p => { const v = l.filter(o => enPeriodo(o, p)).reduce((a, o) => a + valor(o), 0); const act = M.hoy().startsWith(p.clave); return { etq: p.etq, actual: act, total: v, segs: [{ v, color: act ? 'var(--c-acento)' : 'var(--c-secundario)' }] }; }), fmt);
   let h = `<h3>${esc(M.iconoSeguro(t.icono))} ${esc(t.nombre)}</h3>`;
   const fm = M.formato(t);
   if (fm === 'natacion') {
@@ -416,4 +420,4 @@ function detalleCategoria(t, l, periodos, enPeriodo, A) {
   return h;
 }
 
-(self.EXP_V = self.EXP_V || {}).vistas = 'v7';
+(self.EXP_V = self.EXP_V || {}).vistas = 'v9';

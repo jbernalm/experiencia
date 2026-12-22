@@ -35,7 +35,7 @@ const Bloqueo = (() => {
     let pin = '';
     el.innerHTML = cabecera(msg) + `<div class="bl-puntos">${'<i></i>'.repeat(6)}</div>
       <div class="bl-teclado">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-n="${n}">${n}</button>`).join('')}
-        ${huella ? '<button data-h="1" aria-label="Usar huella">☝️</button>' : '<span></span>'}<button data-n="0">0</button><button data-b="1" aria-label="Borrar">⌫</button></div>
+        ${huella ? '<button data-h="1" aria-label="Usar huella">' + ico('fingerprint-simple') + '</button>' : '<span></span>'}<button data-n="0">0</button><button data-b="1" aria-label="Borrar">${ico('backspace')}</button></div>
       ${olvido ? '<button class="bl-enlace" data-o="1">¿Olvidaste el PIN?</button>' : ''}
       ${volver ? '<button class="bl-enlace" data-v="1">Cancelar</button>' : ''}`;
     const puntos = () => el.querySelectorAll('.bl-puntos i').forEach((p, i) => p.classList.toggle('on', i < pin.length));
@@ -89,7 +89,7 @@ const Bloqueo = (() => {
       terminar(await Huella.abrir(leer(K.huella)));
     } catch (e) {
       if (!el) return;
-      if (e && e.name === 'NotAllowedError') msg(automatico ? 'Escribe tu PIN o toca ☝️ para usar la huella.' : 'Huella cancelada. Usa el PIN.');
+      if (e && e.name === 'NotAllowedError') msg(automatico ? 'Escribe tu PIN o toca el icono de la huella para usar la huella.' : 'Huella cancelada. Usa el PIN.');
       else msg('No se pudo usar la huella (quizá borraste la llave). Usa el PIN y vuelve a activarla en Ajustes.', true);
     }
   }
@@ -131,4 +131,4 @@ const Bloqueo = (() => {
   return { K, leer, guardar, activo, pedir, MAX_FALLOS };
 })();
 
-(self.EXP_V = self.EXP_V || {}).bloqueo = 'v7';
+(self.EXP_V = self.EXP_V || {}).bloqueo = 'v9';

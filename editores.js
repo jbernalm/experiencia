@@ -65,13 +65,13 @@ function campoHtml(t, c, v) {
     case 'fecha':
       return `<label class="campo"><span>${n}</span><input type="date" data-v="${id}" value="${esc(v || '')}"></label>`;
     case 'valoracion':
-      return `<div class="campo"><span>${n}</span><div class="estrellas">${[1, 2, 3, 4, 5].map(k => `<button type="button" data-accion="estrella" data-c="${id}" data-n="${k}" class="${k <= (v || 0) ? 'on' : ''}" aria-label="${k} estrellas">★</button>`).join('')}</div>
-        ${M.grupo(t) === 'puntual' ? `<div class="opciones"><button type="button" class="chip${E.edit && E.edit.imprescindible ? ' activo' : ''}" data-accion="top">🌟 Imprescindible</button></div>` : ''}</div>`;
+      return `<div class="campo"><span>${n}</span><div class="estrellas">${[1, 2, 3, 4, 5].map(k => `<button type="button" data-accion="estrella" data-c="${id}" data-n="${k}" class="${k <= (v || 0) ? 'on' : ''}" aria-label="${k} estrellas">${ico('star-llena')}</button>`).join('')}</div>
+        ${M.grupo(t) === 'puntual' ? `<div class="opciones"><button type="button" class="chip${E.edit && E.edit.imprescindible ? ' activo' : ''}" data-accion="top">${ico('sparkle')}Imprescindible</button></div>` : ''}</div>`;
     case 'multi':
       return multiHtml(t, c, v);
     case 'enlace': {
       const u = urlSegura(v);
-      return `<div class="campo" data-campo="${id}"><span>${n}</span><input type="url" inputmode="url" data-v="${id}" value="${esc(v || '')}" placeholder="https://…" autocomplete="off">${u ? `<a class="enlace" href="${esc(u)}" target="_blank" rel="noopener noreferrer">Abrir enlace ↗</a>` : ''}</div>`;
+      return `<div class="campo" data-campo="${id}"><span>${n}</span><input type="url" inputmode="url" data-v="${id}" value="${esc(v || '')}" placeholder="https://…" autocomplete="off">${u ? `<a class="enlace" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${ico('arrow-square-out')}Abrir enlace</a>` : ''}</div>`;
     }
     case 'opciones':
       return `<div class="campo"><span>${n}</span><div class="opciones">${(c.opciones || []).map(op => `<button type="button" class="chip${v === op ? ' activo' : ''}" data-accion="opcion" data-c="${id}" data-o="${esc(op)}">${esc(op)}</button>`).join('')}</div></div>`;
@@ -91,7 +91,7 @@ function multiHtml(t, c, v) {
   const prev = valoresPrevios(t.id, c.id).filter(x => !l.some(y => M.normalizar(y) === M.normalizar(x)));
   const id = esc(c.id);
   return `<div class="campo" data-campo="${id}"><span>${esc(c.nombre)}</span>
-    ${l.length ? `<div class="opciones">${l.map((x, i) => `<button type="button" class="chip activo" data-accion="multi-quitar" data-c="${id}" data-i="${i}">${esc(x)} ✕</button>`).join('')}</div>` : ''}
+    ${l.length ? `<div class="opciones">${l.map((x, i) => `<button type="button" class="chip activo" data-accion="multi-quitar" data-c="${id}" data-i="${i}">${esc(x)}${ico('x')}</button>`).join('')}</div>` : ''}
     <input type="text" data-multi="${id}" placeholder="Añadir (separa con comas)" ${prev.length ? `list="dl-${id}"` : ''} autocomplete="off" enterkeyhint="done">
     ${prev.length ? `<datalist id="dl-${id}">${prev.map(x => `<option value="${esc(x)}">`).join('')}</datalist>` : ''}</div>`;
 }
@@ -124,8 +124,8 @@ function portadaHtml(o, nombre = 'Portada') {
   return `<div class="portada-bloque">
     <button class="portada" data-accion="ver-portada" aria-label="${nombre}">${o.imagen ? `<img data-img="${esc(o.imagen)}" data-grande="1" alt="${nombre}">` : `Sin ${nombre.toLowerCase()}`}</button>
     <div class="portada-botones">
-      <button class="btn peque" data-accion="pegar">📋 Pegar</button>
-      <button class="btn peque" data-accion="galeria">🖼 Galería</button>
+      <button class="btn peque" data-accion="pegar">${ico('clipboard-text')}Pegar</button>
+      <button class="btn peque" data-accion="galeria">${ico('image')}Galería</button>
       <div class="zona-pegar" contenteditable="true" data-ph="Mantén pulsado aquí y pega"></div>
       ${o.imagen ? `<button class="btn peque peligro" data-accion="quitar-portada">Quitar</button>` : ''}
     </div></div>`;
@@ -152,28 +152,28 @@ async function usarImagen(blob) {
     E.imgsNuevas.push(id);
     E.edit.imagen = id;
     pintarPortada();
-    aviso('Imagen puesta ✔', 1500);
+    aviso('Imagen puesta', 1500);
   } catch (e) { aviso(e.message || 'No se pudo usar la imagen', 5000); }
 }
 
 // ---------- editor de registros (formato «campos») ----------
 // Categorías a las que se puede pasar un elemento: mismo grupo y mismo formato, por orden alfabético
 const porNombre = (a, b) => (a.nombre || '').localeCompare(b.nombre || '', 'es', { sensitivity: 'base' });
-function categoriasAlternativas(t) { return M.tipos(M.grupo(t)).filter(x => M.formato(x) === M.formato(t)).sort(porNombre); }
+function categoriasAlternativas(t) { return M.tipos(M.grupo(t)).filter(x => M.formato(x) === M.formato(t) && (x.id === t.id || E.verOcultas || !x.oculta)).sort(porNombre); }
 
 function cabEditor(t, o) {
   const desde = E.editModo === 'registro' && M.nombreDesde(o);
   const alts = E.editModo === 'plantilla' ? [] : categoriasAlternativas(t);
   const etq = alts.length > 1
-    ? `<label class="etq etq-sel" style="--c:${M.colorSeguro(t.color)}" title="Cambiar la categoría"><select data-cambiar-tipo aria-label="Categoría">${alts.map(x => `<option value="${esc(x.id)}"${x.id === t.id ? ' selected' : ''}>${esc(M.iconoSeguro(x.icono))} ${esc(x.nombre)}</option>`).join('')}</select> ▾</label>`
-    : `<span class="etq" style="--c:${M.colorSeguro(t.color)}">${esc(M.iconoSeguro(t.icono))} ${esc(t.nombre)}</span>`;
-  return `<div class="cab-tipo">${etq}${M.grupo(t) === 'diario' ? '<span class="etq" style="--c:#888">🔁 Diario</span>' : ''}${E.editModo === 'plantilla' ? '<span class="etq" style="--c:#888">Precargado</span>' : ''}</div>
+    ? `<label class="etq etq-sel" style="--c:${M.tono(t.color)}" title="Cambiar la categoría"><select data-cambiar-tipo aria-label="Categoría">${alts.map(x => `<option value="${esc(x.id)}"${x.id === t.id ? ' selected' : ''}>${esc(M.iconoSeguro(x.icono))} ${esc(x.nombre)}</option>`).join('')}</select>${ico('caret-down')}</label>`
+    : `<span class="etq" style="--c:${M.tono(t.color)}">${esc(M.iconoSeguro(t.icono))} ${esc(t.nombre)}</span>`;
+  return `<div class="cab-tipo">${etq}${M.grupo(t) === 'diario' ? `<span class="etq" style="--c:#888">${ico('repeat')}Diario</span>` : ''}${E.editModo === 'plantilla' ? '<span class="etq" style="--c:#888">Precargado</span>' : ''}</div>
     ${desde ? `<span class="desde">desde «${esc(desde)}»</span>` : ''}`;
 }
 
 function cabeceraModo(o, t) {
   if (E.editModo === 'plantilla') return `<label class="campo"><span>Nombre del precargado</span><input type="text" data-f="nombre" value="${esc(o.nombre || '')}" placeholder="Por ejemplo: Técnica 2000" autocomplete="off"></label>`;
-  if (E.editModo === 'pendiente') return `<div class="segmentos">${[['proceso', '▶ En proceso'], ['pendiente', '🔖 Pendiente']].map(([k, n]) => `<button type="button" data-accion="estado-pend" data-e="${k}" class="${(o.estado || 'pendiente') === k ? 'activo' : ''}">${n}</button>`).join('')}</div>`;
+  if (E.editModo === 'pendiente') return `<div class="segmentos">${[['proceso', `${ico('play')}En proceso`], ['pendiente', `${ico('bookmark-simple')}Pendiente`]].map(([k, n]) => `<button type="button" data-accion="estado-pend" data-e="${k}" class="${(o.estado || 'pendiente') === k ? 'activo' : ''}">${n}</button>`).join('')}</div>`;
   const opcional = M.grupo(t) === 'puntual' && !o.fecha;
   return `<label class="campo"><span>Fecha${opcional ? ' (sin fecha: no sale en el calendario)' : ''}</span><input type="date" data-f="fecha" value="${esc(o.fecha || '')}"></label>`;
 }
@@ -185,9 +185,9 @@ function pieEditor(t) {
     h += `<label class="interruptor"><span>Guardar los cambios también en «${esc(M.nombreDesde(o))}»</span><input type="checkbox" data-accion="act-plantilla"${E.actPlantilla ? ' checked' : ''}></label>`;
   }
   h += '<div class="fila-btn">';
-  if (E.editModo === 'pendiente' && !E.esNuevo) h += `<button class="btn" data-accion="hecho" data-id="${esc(o.id)}">✔ Ya lo he acabado</button>`;
-  if (E.editModo === 'registro' && M.grupo(t) === 'diario' && t.id !== 'd-misc') h += '<button class="btn" data-accion="como-plantilla">☆ Guardar como precargado</button>';
-  if (!E.esNuevo) h += '<button class="btn peligro" data-accion="borrar-edit">🗑 Borrar</button>';
+  if (E.editModo === 'pendiente' && !E.esNuevo) h += `<button class="btn" data-accion="hecho" data-id="${esc(o.id)}">${ico('check')}Ya lo he acabado</button>`;
+  if (E.editModo === 'registro' && M.grupo(t) === 'diario' && t.id !== 'd-misc') h += `<button class="btn" data-accion="como-plantilla">${ico('star')}Guardar como precargado</button>`;
+  if (!E.esNuevo) h += `<button class="btn peligro" data-accion="borrar-edit">${ico('trash')}Borrar</button>`;
   h += '</div>';
   h += '<div class="barra-guardar"><button class="btn" data-accion="cancelar">Cancelar</button><button class="btn primario" data-accion="guardar-edit">Guardar</button></div>';
   return h;
@@ -237,15 +237,15 @@ function pintarEntreno() {
   }
   if (fm === 'ejercicios') {
     const nombres = new Set();
-    DB.todos().forEach(r => (r.ejercicios || []).forEach(e => e.nombre && nombres.add(e.nombre.trim())));
+    DB.todos().filter(r => seVe(r) || r.tipoId === t.id).forEach(r => (r.ejercicios || []).forEach(e => e.nombre && nombres.add(e.nombre.trim())));
     h += `<div class="campo"><span>Ejercicios</span><div class="lista">${o.ejercicios.map((ej, i) => `<div class="ejercicio">
-        <div class="ej-cab"><input class="entrada" data-ej="${i}" data-k="nombre" value="${esc(ej.nombre)}" placeholder="Ejercicio" list="dl-ejercicios" autocomplete="off"><button type="button" class="b-x" data-accion="quitar-ej" data-i="${i}" aria-label="Quitar ejercicio">✕</button></div>
+        <div class="ej-cab"><input class="entrada" data-ej="${i}" data-k="nombre" value="${esc(ej.nombre)}" placeholder="Ejercicio" list="dl-ejercicios" autocomplete="off"><button type="button" class="b-x" data-accion="quitar-ej" data-i="${i}" aria-label="Quitar ejercicio">${ico('x')}</button></div>
         <table class="series"><tr><th></th><th>Repeticiones</th><th>Kg</th><th></th></tr>
-        ${ej.series.map((s, j) => `<tr><td>${j + 1}</td><td><input data-ej="${i}" data-s="${j}" data-k="reps" inputmode="numeric" value="${esc(s.reps)}" autocomplete="off"></td><td><input data-ej="${i}" data-s="${j}" data-k="kg" inputmode="decimal" value="${esc(numTxt(s.kg))}" autocomplete="off"></td><td><button type="button" class="b-x" data-accion="quitar-serie" data-i="${i}" data-j="${j}" aria-label="Quitar serie">✕</button></td></tr>`).join('')}
+        ${ej.series.map((s, j) => `<tr><td>${j + 1}</td><td><input data-ej="${i}" data-s="${j}" data-k="reps" inputmode="numeric" value="${esc(s.reps)}" autocomplete="off"></td><td><input data-ej="${i}" data-s="${j}" data-k="kg" inputmode="decimal" value="${esc(numTxt(s.kg))}" autocomplete="off"></td><td><button type="button" class="b-x" data-accion="quitar-serie" data-i="${i}" data-j="${j}" aria-label="Quitar serie">${ico('x')}</button></td></tr>`).join('')}
         </table>
-        <button type="button" class="btn peque" data-accion="mas-serie" data-i="${i}">＋ Serie</button></div>`).join('')}</div>
+        <button type="button" class="btn peque" data-accion="mas-serie" data-i="${i}">${ico('plus')}Serie</button></div>`).join('')}</div>
       <datalist id="dl-ejercicios">${[...nombres].sort((a, b) => a.localeCompare(b, 'es')).map(x => `<option value="${esc(x)}">`).join('')}</datalist></div>
-      <div class="fila-btn"><button type="button" class="btn" data-accion="mas-ej">＋ Ejercicio</button>${ultimaSesion() ? '<button type="button" class="btn" data-accion="copiar-ultima">↺ Copiar la última sesión</button>' : ''}</div>`;
+      <div class="fila-btn"><button type="button" class="btn" data-accion="mas-ej">${ico('plus')}Ejercicio</button>${ultimaSesion() ? `<button type="button" class="btn" data-accion="copiar-ultima">${ico('arrow-counter-clockwise')}Copiar la última sesión</button>` : ''}</div>`;
   }
   h += '</div>' + pieEditor(t);
   sec.innerHTML = h;
@@ -384,11 +384,11 @@ function pintarPlantillas() {
   const t = M.tipo(E.elegirTipoId);
   const sec = $('#p-plantillas');
   if (!t) { sec.innerHTML = ''; return; }
-  const c = M.colorSeguro(t.color), ic = esc(M.iconoSeguro(t.icono));
+  const c = M.tono(t.color), ic = esc(M.iconoSeguro(t.icono));
   sec.innerHTML = `<p class="intro">Elige uno de tus precargados o empieza en blanco. Luego puedes cambiar lo que quieras.</p>
     ${plantillasDe(t.id).map(p => `<button class="plantilla" data-accion="usar-plantilla" data-id="${esc(p.id)}" style="--c:${c}"><span class="ic">${ic}</span><span><b>${esc(p.nombre)}</b><small>${esc(M.detalles(p))}</small></span></button>`).join('')}
-    <button class="plantilla" data-accion="en-blanco" style="--c:#888888"><span class="ic">➕</span><span><b>En blanco</b><small>Sin rellenar nada</small></span></button>
-    <div class="fila-btn"><button class="btn ancho" data-accion="gestionar-tipo" data-id="${esc(t.id)}">⚙️ Gestionar ${esc(t.nombre.toLowerCase())}</button></div>`;
+    <button class="plantilla" data-accion="en-blanco" style="--c:#888888"><span class="ic">${ico('plus')}</span><span><b>En blanco</b><small>Sin rellenar nada</small></span></button>
+    <div class="fila-btn"><button class="btn ancho" data-accion="gestionar-tipo" data-id="${esc(t.id)}">${ico('gear-six')}Gestionar ${esc(t.nombre.toLowerCase())}</button></div>`;
 }
 
 function usarPlantilla(id) {
@@ -429,7 +429,7 @@ async function guardarComoPlantilla() {
   const p = { id: DB.uid(), col: 'plantilla', tipoId: t.id, nombre };
   ['descripcion', 'duracion', 'metros', 'ejercicios', 'km', 'desnivel', 'valores'].forEach(k => { if (c[k] !== undefined) p[k] = c[k]; });
   await DB.guardar(p);
-  aviso(`Guardado «${nombre}» ✔`);
+  aviso(`Guardado «${nombre}»`);
 }
 
 // ---------- categorías ----------
@@ -440,17 +440,17 @@ function filaTipo(t) {
   const sub = M.grupo(t) === 'diario'
     ? [M.FORMATOS[M.formato(t)].nombre, `${plantillasDe(t.id).length} precargados`].join(' · ')
     : t.campos.map(c => c.nombre).join(' · ');
-  return `<div class="tarjeta" data-accion="editar-tipo" data-id="${esc(t.id)}"><div class="mini" style="--c:${M.colorSeguro(t.color)};height:50px">${esc(M.iconoSeguro(t.icono))}</div><div class="txt">
-    <div class="t1">${esc(t.nombre)}</div><div class="t2">${esc(sub)}</div><div class="t3">${n === 1 ? '1 registro' : n + ' registros'}</div></div><span class="flecha-der">›</span></div>`;
+  return `<div class="tarjeta" data-accion="editar-tipo" data-id="${esc(t.id)}"><div class="mini" style="--c:${M.tono(t.color)};height:50px">${esc(M.iconoSeguro(t.icono))}</div><div class="txt">
+    <div class="t1">${esc(t.nombre)}</div><div class="t2">${esc(sub)}</div><div class="t3">${n === 1 ? '1 registro' : n + ' registros'}${t.oculta ? `<span class="etq-oculta">${ico('eye-slash')}Oculta</span>` : ''}</div></div><span class="flecha-der">${ico('caret-right')}</span></div>`;
 }
 
 function pintarTipos() {
-  const ds = M.tipos('diario').sort(porNombre);
-  $('#p-tipos').innerHTML = `<div class="grupo-cab">⭐ Puntual</div><div class="lista">${M.tipos('puntual').sort(porNombre).map(filaTipo).join('')}</div>
-    <div class="fila-btn"><button class="btn ancho" data-accion="nuevo-tipo" data-g="puntual">＋ Nueva categoría puntual</button></div>
-    <div class="grupo-cab">🔁 Diario · entrenamientos</div><div class="lista">${ds.filter(t => t.entreno).map(filaTipo).join('')}</div>
-    <div class="grupo-cab">🔁 Diario · otros</div><div class="lista">${ds.filter(t => !t.entreno).map(filaTipo).join('')}</div>
-    <div class="fila-btn"><button class="btn ancho" data-accion="nuevo-tipo" data-g="diario">＋ Nueva categoría diaria</button></div>`;
+  const ds = tiposV('diario').sort(porNombre);
+  $('#p-tipos').innerHTML = `${botonOcultas('en-lista')}<div class="grupo-cab">${ico('star')}Puntual</div><div class="lista">${tiposV('puntual').sort(porNombre).map(filaTipo).join('')}</div>
+    <div class="fila-btn"><button class="btn ancho" data-accion="nuevo-tipo" data-g="puntual">${ico('plus')}Nueva categoría puntual</button></div>
+    <div class="grupo-cab">${ico('repeat')}Diario · entrenamientos</div><div class="lista">${ds.filter(t => t.entreno).map(filaTipo).join('')}</div>
+    <div class="grupo-cab">${ico('repeat')}Diario · otros</div><div class="lista">${ds.filter(t => !t.entreno).map(filaTipo).join('')}</div>
+    <div class="fila-btn"><button class="btn ancho" data-accion="nuevo-tipo" data-g="diario">${ico('plus')}Nueva categoría diaria</button></div>`;
 }
 
 function editarTipo(t, nuevo) {
@@ -488,9 +488,9 @@ function pintarTipo() {
   const fm = M.formato(t);
   const filas = t.campos.map((c, i) => `<div class="campo-fila"><div class="arriba">
       <input class="entrada" data-cn="${i}" value="${esc(c.nombre)}" placeholder="Nombre del campo" autocomplete="off">
-      <button type="button" class="b-x" data-accion="campo-mover" data-i="${i}" data-d="-1" ${i === 0 ? 'disabled' : ''} aria-label="Subir">↑</button>
-      <button type="button" class="b-x" data-accion="campo-mover" data-i="${i}" data-d="1" ${i === t.campos.length - 1 ? 'disabled' : ''} aria-label="Bajar">↓</button>
-      <button type="button" class="b-x" data-accion="campo-quitar" data-i="${i}" aria-label="Quitar">✕</button></div>
+      <button type="button" class="b-x" data-accion="campo-mover" data-i="${i}" data-d="-1" ${i === 0 ? 'disabled' : ''} aria-label="Subir">${ico('arrow-up')}</button>
+      <button type="button" class="b-x" data-accion="campo-mover" data-i="${i}" data-d="1" ${i === t.campos.length - 1 ? 'disabled' : ''} aria-label="Bajar">${ico('arrow-down')}</button>
+      <button type="button" class="b-x" data-accion="campo-quitar" data-i="${i}" aria-label="Quitar">${ico('x')}</button></div>
       <select class="entrada" data-ct="${i}">${Object.entries(M.TIPOS_CAMPO).map(([k, v]) => `<option value="${k}"${c.tipo === k ? ' selected' : ''}>${v}</option>`).join('')}</select>
       ${c.tipo === 'opciones' ? `<input class="entrada" data-co="${i}" value="${esc((c.opciones || []).join(', '))}" placeholder="Opciones separadas por comas" autocomplete="off">` : ''}
     </div>`).join('');
@@ -499,35 +499,36 @@ function pintarTipo() {
         <label class="campo" style="flex:none"><span>Icono</span><input class="icono-tipo" data-t="icono" value="${esc(t.icono)}" maxlength="8" autocomplete="off"></label>
         <label class="campo" style="flex:1"><span>Nombre</span><input data-t="nombre" value="${esc(t.nombre)}" placeholder="${diario ? 'Por ejemplo: Pilates' : 'Por ejemplo: Exposición'}" autocomplete="off"></label>
       </div>
-      ${t.fijo ? '' : `<div class="campo"><span>Grupo</span><div class="segmentos"><button type="button" data-accion="grupo-tipo" data-g="puntual" class="${!diario ? 'activo' : ''}">⭐ Puntual</button><button type="button" data-accion="grupo-tipo" data-g="diario" class="${diario ? 'activo' : ''}">🔁 Diario</button></div></div>`}
+      ${t.fijo ? '' : `<div class="campo"><span>Grupo</span><div class="segmentos"><button type="button" data-accion="grupo-tipo" data-g="puntual" class="${!diario ? 'activo' : ''}">${ico('star')}Puntual</button><button type="button" data-accion="grupo-tipo" data-g="diario" class="${diario ? 'activo' : ''}">${ico('repeat')}Diario</button></div></div>`}
       ${!diario ? `<label class="campo"><span>Nombre en Notion (columna «Type»)</span><input data-t="notion" value="${esc(t.notion || '')}" placeholder="${esc(t.nombre || '')}" autocomplete="off"></label>` : ''}
       <label class="campo"><span>Plural (para filtros y estadísticas)</span><input data-t="plural" value="${esc(t.plural || '')}" placeholder="${esc(M.plural({ nombre: t.nombre || 'Pilates' }))}" autocomplete="off"></label>`;
   if (diario && !t.fijo) {
     h += `<div class="campo"><span>Qué se apunta</span><div class="formato">${Object.entries(M.FORMATOS).map(([k, d]) => `<label class="${fm === k ? 'on' : ''}" data-accion="formato-tipo" data-f="${k}"><input type="radio" name="formato-tipo"${fm === k ? ' checked' : ''}><span><b>${d.nombre}</b><small>${d.desc}</small></span></label>`).join('')}</div></div>
       <div class="campo"><span>Opciones</span><div class="opciones">
-        <button type="button" class="chip${t.entreno ? ' activo' : ''}" data-accion="flag-tipo" data-f="entreno">🏋️ Es un entrenamiento</button>
-        ${fm === 'campos' ? `<button type="button" class="chip${t.conFoto ? ' activo' : ''}" data-accion="flag-tipo" data-f="conFoto">📷 Con foto</button>` : ''}</div></div>`;
+        <button type="button" class="chip${t.entreno ? ' activo' : ''}" data-accion="flag-tipo" data-f="entreno">${ico('barbell')}Es un entrenamiento</button>
+        ${fm === 'campos' ? `<button type="button" class="chip${t.conFoto ? ' activo' : ''}" data-accion="flag-tipo" data-f="conFoto">${ico('camera')}Con foto</button>` : ''}</div></div>`;
   }
-  h += `<div class="campo"><span>Color</span><div class="colores">${M.COLORES.map(c => `<button type="button" data-accion="color-tipo" data-c="${c}" style="--c:${c}" class="${t.color === c ? 'activo' : ''}" aria-label="Color"></button>`).join('')}</div></div>`;
+  h += `<label class="interruptor caja-int"><span><b>Oculta por defecto</b><small>Ni la categoría ni sus registros salen en la app hasta que pulses «Mostrar ocultas».</small></span><input type="checkbox" data-accion="oculta-tipo"${t.oculta ? ' checked' : ''}></label>`;
+  h += `<div class="campo"><span>Color</span><div class="colores">${M.COLORES.map(c => `<button type="button" data-accion="color-tipo" data-c="${c}" style="--c:${M.tono(c)}" class="${t.color === c ? 'activo' : ''}" aria-label="Color"></button>`).join('')}</div></div>`;
   if (fm === 'campos') {
     h += `<div class="campo"><span>Campos</span><div class="lista">${filas}</div></div>
-      <button type="button" class="btn" data-accion="mas-campo">＋ Campo</button>
+      <button type="button" class="btn" data-accion="mas-campo">${ico('plus')}Campo</button>
       <p class="vacio" style="text-align:left;padding:0">El primer campo de texto es el título. Si quitas un campo, lo que ya habías escrito en él deja de verse.</p>`;
   }
   if (diario && !t.fijo) {
     const ps = plantillasDe(t.id);
     h += `<div class="campo"><span>${t.entreno ? 'Entrenamientos precargados' : 'Precargados'}</span><div class="lista">${ps.map(p => `<div class="campo-fila"><div class="arriba"><span class="pl-nombre"><b>${esc(p.nombre)}</b><small>${esc(M.detalles(p))}</small></span>
-        <button type="button" class="b-x" data-accion="editar-plantilla" data-id="${esc(p.id)}" aria-label="Editar">✏️</button><button type="button" class="b-x" data-accion="borrar-plantilla" data-id="${esc(p.id)}" aria-label="Borrar">✕</button></div></div>`).join('') || '<p class="vacio" style="padding:6px 0">Todavía no hay ninguno.</p>'}</div></div>
-      <button type="button" class="btn" data-accion="nueva-plantilla"${E.tipoNuevo ? ' disabled' : ''}>＋ ${t.entreno ? 'Entrenamiento precargado' : 'Precargado'}</button>
+        <button type="button" class="b-x" data-accion="editar-plantilla" data-id="${esc(p.id)}" aria-label="Editar">${ico('pencil-simple')}</button><button type="button" class="b-x" data-accion="borrar-plantilla" data-id="${esc(p.id)}" aria-label="Borrar">${ico('x')}</button></div></div>`).join('') || '<p class="vacio" style="padding:6px 0">Todavía no hay ninguno.</p>'}</div></div>
+      <button type="button" class="btn" data-accion="nueva-plantilla"${E.tipoNuevo ? ' disabled' : ''}>${ico('plus')}${t.entreno ? 'Entrenamiento precargado' : 'Precargado'}</button>
       ${E.tipoNuevo ? '<p class="vacio" style="text-align:left;padding:0">Guarda la categoría para añadirle precargados.</p>' : ''}`;
   }
   h += `</div>
-    <div class="fila-btn">${E.tipoNuevo || t.fijo ? '' : '<button class="btn peligro" data-accion="borrar-tipo">🗑 Borrar categoría</button>'}</div>`;
+    <div class="fila-btn">${E.tipoNuevo || t.fijo ? '' : `<button class="btn peligro" data-accion="borrar-tipo">${ico('trash')}Borrar categoría</button>`}</div>`;
   // Ver lo que tiene asignado (arriba del todo)
   if (!E.tipoNuevo) {
     const nr = DB.todos('registro').filter(o => o.tipoId === t.id).length;
     const np = DB.todos('pendiente').filter(o => o.tipoId === t.id).length;
-    if (nr || np) h = `<div class="fila-btn ver-elementos">${nr ? `<button class="btn ancho" data-accion="ver-elementos" data-d="registros">📋 Ver ${nr === 1 ? 'su registro' : `sus ${nr} registros`}</button>` : ''}${np ? `<button class="btn ancho" data-accion="ver-elementos" data-d="listas">🔖 Ver ${np === 1 ? 'su elemento' : `sus ${np} elementos`} en Listas</button>` : ''}</div>` + h;
+    if (nr || np) h = `<div class="fila-btn ver-elementos">${nr ? `<button class="btn ancho" data-accion="ver-elementos" data-d="registros">${ico('list-bullets')}Ver ${nr === 1 ? 'su registro' : `sus ${nr} registros`}</button>` : ''}${np ? `<button class="btn ancho" data-accion="ver-elementos" data-d="listas">${ico('bookmark-simple')}Ver ${np === 1 ? 'su elemento' : `sus ${np} elementos`} en Listas</button>` : ''}</div>` + h;
   }
   h += `
 <div class="barra-guardar"><button class="btn" data-accion="cancelar">Cancelar</button><button class="btn primario" data-accion="guardar-tipo">Guardar</button></div>`;
@@ -566,4 +567,4 @@ async function borrarTipo() {
   aviso('Categoría borrada');
 }
 
-(self.EXP_V = self.EXP_V || {}).editores = 'v7';
+(self.EXP_V = self.EXP_V || {}).editores = 'v9';

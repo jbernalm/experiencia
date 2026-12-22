@@ -100,6 +100,8 @@ const Modelo = (() => {
   }
   function plural(t) { return t.plural || (t.nombre + (/[aeiouáéó]$/i.test(t.nombre) ? 's' : 'es')); }
   const colorSeguro = c => (/^#[0-9a-f]{3,8}$/i.test(String(c || '')) ? c : '#888888');
+  // Color de la gama Casa Nostra para pintar (los datos guardan el original): claro y oscuro en styles.css
+  const tono = c => { const i = COLORES.findIndex(x => x.toLowerCase() === String(c || '').toLowerCase()); return i < 0 ? colorSeguro(c) : `var(--k${i})`; };
   const iconoSeguro = i => String(i || '').slice(0, 8);
 
   function campoTitulo(t) { return t && t.campos.find(x => x.tipo === 'texto'); }
@@ -172,7 +174,7 @@ const Modelo = (() => {
     if (o.icono && t && t.conIcono) return iconoSeguro(o.icono);
     return t ? iconoSeguro(t.icono) : '❔';
   }
-  function color(o) { const t = tipo(o.tipoId); return colorSeguro(t && t.color); }
+  function color(o) { const t = tipo(o.tipoId); return tono(t && t.color); }
   function nombreTipo(o) { const t = tipo(o.tipoId); return t ? t.nombre : 'Categoría borrada'; }
 
   // Resumen en texto («Autor: X · Páginas: 300 · …» o «2000 m · crol 1200…»)
@@ -235,11 +237,11 @@ const Modelo = (() => {
   return {
     TIPOS_CAMPO, FORMATOS, FORMATOS_ENTRENO, COLORES, ICONOS_MISC, TIPOS_INICIALES, MESES, DIAS, COLUMNAS, COL_DE_ID, ESTADOS_PROCESO,
     iso, hoy, deIso, corta, larga, mayus, pad, numTxt,
-    tipo, tipos, grupo, formato, esEntreno, plural, colorSeguro, iconoSeguro,
+    tipo, tipos, grupo, formato, esEntreno, plural, colorSeguro, tono, iconoSeguro,
     campoTitulo, campoSub, campoValoracion, valorTexto,
     titulo, subtitulo, estrellas, icono, color, nombreTipo, nombreDesde, detalles,
     otrosMetros, ejerciciosTexto, miles, normalizar, textoBusqueda
   };
 })();
 
-(self.EXP_V = self.EXP_V || {}).modelo = 'v7';
+(self.EXP_V = self.EXP_V || {}).modelo = 'v9';

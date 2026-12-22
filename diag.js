@@ -5,8 +5,8 @@
 'use strict';
 
 const Diag = (() => {
-  const VERSION = 'v7';
-  const ARCHIVOS = ['cripto', 'db', 'modelo', 'imagenes', 'sync', 'notion', 'bloqueo', 'vistas', 'editores', 'ajustes', 'diag', 'app'];
+  const VERSION = 'v9';
+  const ARCHIVOS = ['iconos', 'cripto', 'db', 'modelo', 'imagenes', 'sync', 'notion', 'bloqueo', 'vistas', 'editores', 'ajustes', 'diag', 'app'];
   const LS = 'exp-testigo', CACHE = 'exp-testigo', URLT = './__testigo__';
   let ultimaPerdida = null;
 
@@ -44,7 +44,7 @@ const Diag = (() => {
       await escribirCache(Object.assign({}, ca, { n: 0, perdida: ultimaPerdida }));
       const f = new Date(ca.t);
       localStorage.setItem('exp-asistente', 'pospuesto'); // que no salga el asistente encima
-      const r = await modal(`<h3>⚠️ El móvil ha borrado los datos de la app</h3>
+      const r = await modal(`<h3>${ico('warning')}El móvil ha borrado los datos de la app</h3>
         <p>La última vez había <b>${ca.n}</b> registros (${M.corta(M.iso(f))} a las ${M.pad(f.getHours())}:${M.pad(f.getMinutes())}). Al abrir ahora, el almacenamiento de la app estaba vacío${ca.url ? ', también la URL y la clave de Drive' : ''}${ca.cif ? ' y la frase y el PIN' : ''}.</p>
         <p>La app no borra nada por su cuenta: lo ha borrado el navegador o el sistema. Mira Ajustes → «Diagnóstico del almacenamiento» y manda una captura.</p>
         ${ca.conex ? '<p>La conexión con tu hoja de Google se ha podido recuperar: puedes traer tus datos de Drive ahora.</p>' : ca.url ? '<p>Si tus datos estaban en Drive, vuelve a poner la URL y la clave y usa «Restaurar desde Drive».</p>' : ''}
@@ -72,7 +72,7 @@ const Diag = (() => {
     const fecha = t => { const d = new Date(t); return `${M.corta(M.iso(d))} ${M.pad(d.getHours())}:${M.pad(d.getMinutes())}`; };
     const mal = mezclados();
     const filas = [
-      ['Versión de los archivos', mal.length ? `⚠️ mezclados: ${mal.join(', ')}` : `${VERSION} (todos iguales)`],
+      ['Versión de los archivos', mal.length ? `mezclados: ${mal.join(', ')}` : `${VERSION} (todos iguales)`],
       ['Abierta como', matchMedia('(display-mode: standalone)').matches ? 'app instalada' : 'pestaña del navegador'],
       ['Registros y listas', `${cuenta()} en pantalla`],
       ['Guardado en el móvil', `${g.datos} datos y ${g.imagenes} portadas`],
@@ -102,4 +102,4 @@ const Diag = (() => {
 
   return { VERSION, mezclados, testigo, alAbrir, pintar, probar };
 })();
-(self.EXP_V = self.EXP_V || {}).diag = 'v7';
+(self.EXP_V = self.EXP_V || {}).diag = 'v9';
