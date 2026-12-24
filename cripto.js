@@ -101,4 +101,4 @@ const Huella = (() => {
   return { disponible, registrar, abrir };
 })();
 
-(self.EXP_V = self.EXP_V || {}).cripto = 'v11';
+(self.EXP_V = self.EXP_V || {}).cripto = 'v12';

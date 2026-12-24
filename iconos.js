@@ -57,4 +57,4 @@ const ICONOS = {
 const ico = (n, clase = '') => `<svg class="i${clase ? ' ' + clase : ''}" viewBox="0 0 256 256" aria-hidden="true">${ICONOS[n] || ''}</svg>`;
 document.querySelectorAll('[data-ico]').forEach(e => { e.innerHTML = ico(e.dataset.ico); });
 
-(self.EXP_V = self.EXP_V || {}).iconos = 'v11';
+(self.EXP_V = self.EXP_V || {}).iconos = 'v12';

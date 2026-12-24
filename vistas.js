@@ -434,4 +434,4 @@ function detalleCategoria(t, l, periodos, enPeriodo, A) {
   return h;
 }
 
-(self.EXP_V = self.EXP_V || {}).vistas = 'v11';
+(self.EXP_V = self.EXP_V || {}).vistas = 'v12';

@@ -653,4 +653,4 @@ async function borrarTipo() {
   aviso('Categoría borrada');
 }
 
-(self.EXP_V = self.EXP_V || {}).editores = 'v11';
+(self.EXP_V = self.EXP_V || {}).editores = 'v12';

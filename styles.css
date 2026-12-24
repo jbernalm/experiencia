@@ -511,7 +511,7 @@ button.cifra.oculta { border-style: dashed; border-bottom-style: solid; }
 /* un trazo por casilla, sin unir; el primer día empieza más adentro y el último acaba antes */
 .franja { align-self: end; z-index: 1; pointer-events: none; height: 3px; margin-bottom: 5px; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; }
 .franja.c1 { margin-bottom: 10px; }
-.franja i { background: var(--c); }
-.franja.ini i:first-child { margin-left: 12px; border-top-left-radius: 2px; border-bottom-left-radius: 2px; }
-.franja.fin i:last-child { margin-right: 12px; border-top-right-radius: 2px; border-bottom-right-radius: 2px; }
+.franja i { margin: 0 4px; border-radius: 2px; background: var(--c); } /* por dentro del borde, también en la curva de la esquina */
+.franja.ini i:first-child { margin-left: 13px; }
+.franja.fin i:last-child { margin-right: 13px; }
 .celda .hueco { flex: none; height: 5px; } .celda .hueco.h2 { height: 10px; }
