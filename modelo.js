@@ -13,7 +13,8 @@ const Modelo = (() => {
     opciones: 'Lista de opciones',
     multi: 'Varias opciones',
     sino: 'Sí / No',
-    enlace: 'Enlace'
+    enlace: 'Enlace',
+    lugar: 'Ubicación (se abre en Google Maps)'
   };
 
   const FORMATOS = {
@@ -65,6 +66,7 @@ const Modelo = (() => {
     T('t-podcast', 'Podcast', 'Podcasts', 'Podcast', '🎧', COLORES[4], 9, 'autor', [f('Name'), f('Author'), f('Publisher', 'Productora'), f('Genre'), f('Link'), f('Score /5'), f('Summary')]),
     T('t-youtube', 'YouTube', 'YouTube', 'Youtube', '▶️', COLORES[8], 10, 'autor', [f('Name', 'Canal'), f('Author'), f('Link'), f('Score /5'), f('Summary')]),
     T('t-videojuego', 'Videojuego', 'Videojuegos', 'Videojuego', '🎮', COLORES[11], 11, 'editorial', [f('Name'), f('Author', 'Estudio'), f('Publisher', 'Plataforma'), f('Genre'), f('Score /5'), f('Summary')]),
+    Object.assign(T('t-viaje', 'Viaje', 'Viajes', 'Viaje', '🧳', COLORES[10], 12, 'ubicacion', [f('Name', 'Destino'), c('ubicacion', 'Ubicación', 'lugar'), f('Score /5'), f('Summary', 'Notas')]), { rango: true, sinFoto: true }),
     D('d-natacion', 'Natación', 'Natación', '🏊', '#1E88E5', 101, 'natacion', { entreno: true }, []),
     D('d-fuerza', 'Fuerza', 'Fuerza', '🏋️', '#6D4C41', 102, 'ejercicios', { entreno: true }, []),
     D('d-yoga', 'Yoga', 'Yoga', '🧘', '#9C27B0', 103, 'campos', { entreno: true }, [c('duracion', 'Duración (min)', 'numero'), c('descripcion', 'Descripción', 'largo')]),
@@ -86,6 +88,27 @@ const Modelo = (() => {
   const deIso = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
   const corta = s => { if (!s) return ''; const [y, m, d] = s.split('-'); return `${d}/${m}/${y}`; };
   const larga = s => { const d = deIso(s); return `${DIAS[d.getDay()]}, ${d.getDate()} de ${MESES[d.getMonth()]} de ${d.getFullYear()}`; };
+  // ----- eventos de varios días: `fecha` es el inicio y `fechaFin`, opcional, el último día -----
+  const esRango = t => !!(t && t.rango) && grupo(t) === 'puntual';
+  const esFecha = s => /^\d{4}-\d{2}-\d{2}$/.test(String(s || ''));
+  const fin = o => (esFecha(o.fecha) && esFecha(o.fechaFin) && o.fechaFin > o.fecha && esRango(tipo(o.tipoId)) ? o.fechaFin : o.fecha || '');
+  const variosDias = o => !!o.fecha && fin(o) > o.fecha;
+  const entre = (a, b) => { const x = deIso(a), y = deIso(b); return Math.round((Date.UTC(y.getFullYear(), y.getMonth(), y.getDate()) - Date.UTC(x.getFullYear(), x.getMonth(), x.getDate())) / 864e5); };
+  const nDias = o => (o.fecha ? entre(o.fecha, fin(o)) + 1 : 0);
+  // Todos los días que ocupa (como mucho, diez años)
+  function diasDe(o) {
+    if (!esFecha(o.fecha)) return [];
+    const r = [], d = deIso(o.fecha), n = Math.min(nDias(o), 3660);
+    for (let i = 0; i < n; i++) { r.push(iso(d)); d.setDate(d.getDate() + 1); }
+    return r;
+  }
+  // «12–16/03/2027», «28/02–03/03/2027» o «30/12/2026–02/01/2027»
+  function rangoTxt(o) {
+    if (!variosDias(o)) return corta(o.fecha);
+    const a = o.fecha.split('-'), b = fin(o).split('-');
+    const ini = a[0] !== b[0] ? corta(o.fecha) : a[1] !== b[1] ? `${a[2]}/${a[1]}` : a[2];
+    return `${ini}–${corta(fin(o))}`;
+  }
   const mayus = s => s.charAt(0).toUpperCase() + s.slice(1);
   const numTxt = v => (v === '' || v === undefined || v === null ? '' : String(v).replace('.', ','));
 
@@ -114,7 +137,7 @@ const Modelo = (() => {
 
   function valorTexto(campo, v) {
     if (v === undefined || v === null || v === '' || (Array.isArray(v) && !v.length)) return '';
-    if (Array.isArray(v)) return v.join(', ');
+    if (Array.isArray(v)) return v.join(campo.tipo === 'lugar' ? ' · ' : ', ');
     switch (campo.tipo) {
       case 'valoracion': return v ? '★'.repeat(v) + '☆'.repeat(5 - v) : '';
       case 'fecha': return corta(v);
@@ -155,7 +178,7 @@ const Modelo = (() => {
       default: {
         const cs = campoSub(t);
         const v = cs && o.valores ? o.valores[cs.id] : '';
-        if (v && (!Array.isArray(v) || v.length)) return Array.isArray(v) ? v.join(', ') : String(v);
+        if (v && (!Array.isArray(v) || v.length)) return Array.isArray(v) ? v.join(cs.tipo === 'lugar' ? ' · ' : ', ') : String(v);
         if (grupo(t) === 'diario') {
           const largo = t.campos.find(x => x.tipo === 'largo' && o.valores && o.valores[x.id]);
           return (largo && primeraLinea(o.valores[largo.id])) || nombreDesde(o);
@@ -200,8 +223,8 @@ const Modelo = (() => {
       return partes.join(' · ');
     }
     const ct = campoTitulo(t);
-    return t.campos.filter(x => x !== ct && x.tipo !== 'valoracion')
-      .map(x => { const v = valorTexto(x, o.valores && o.valores[x.id]); return v ? `${x.nombre}: ${v}` : ''; })
+    return (variosDias(o) ? [`Del ${corta(o.fecha)} al ${corta(fin(o))}`] : []).concat(t.campos.filter(x => x !== ct && x.tipo !== 'valoracion')
+      .map(x => { const v = valorTexto(x, o.valores && o.valores[x.id]); return v ? `${x.nombre}: ${v}` : ''; }))
       .filter(Boolean).join(' · ');
   }
 
@@ -236,6 +259,7 @@ const Modelo = (() => {
 
   return {
     TIPOS_CAMPO, FORMATOS, FORMATOS_ENTRENO, COLORES, ICONOS_MISC, TIPOS_INICIALES, MESES, DIAS, COLUMNAS, COL_DE_ID, ESTADOS_PROCESO,
+    esRango, fin, variosDias, nDias, diasDe, rangoTxt, entre,
     iso, hoy, deIso, corta, larga, mayus, pad, numTxt,
     tipo, tipos, grupo, formato, esEntreno, plural, colorSeguro, tono, iconoSeguro,
     campoTitulo, campoSub, campoValoracion, valorTexto,
@@ -244,4 +268,4 @@ const Modelo = (() => {
   };
 })();
 
-(self.EXP_V = self.EXP_V || {}).modelo = 'v10';
+(self.EXP_V = self.EXP_V || {}).modelo = 'v11';

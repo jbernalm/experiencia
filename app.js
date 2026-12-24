@@ -1,7 +1,7 @@
 // Experiencia · núcleo: utilidades, navegación, calendario, añadir, acciones y arranque
 // (las vistas, los editores y los ajustes están en vistas.js, editores.js y ajustes.js)
 'use strict';
-(self.EXP_V = self.EXP_V || {}).app = 'v10';
+(self.EXP_V = self.EXP_V || {}).app = 'v11';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -201,14 +201,14 @@ function miniHtml(o) {
     ? `<div class="mini con-img" style="--c:${c}"><img data-img="${esc(o.imagen)}" alt=""></div>`
     : `<div class="mini" style="--c:${c}">${esc(M.icono(o))}</div>`;
 }
-function tarjeta(o, { fecha = false, lado = '', attr = `data-abrir="${esc(o.id)}"` } = {}) {
+function tarjeta(o, { fecha = false, dia = '', lado = '', attr = `data-abrir="${esc(o.id)}"` } = {}) {
   const c = M.color(o);
   const e = M.estrellas(o);
   const sub = M.subtitulo(o);
   return `<div class="tarjeta" ${attr}>${miniHtml(o)}<div class="txt">
     <div class="t1">${esc(M.titulo(o))}</div>
     ${sub ? `<div class="t2">${esc(sub)}</div>` : ''}
-    <div class="t3"><span class="etq" style="--c:${c}">${esc(M.nombreTipo(o))}</span>${e ? `<span class="est">${ico('star-llena').repeat(e)}</span>` : ''}${o.imprescindible ? `<span class="top" title="Imprescindible">${ico('sparkle-llena')}</span>` : ''}${fecha && o.fecha ? `<span>${M.corta(o.fecha)}</span>` : ''}</div>
+    <div class="t3"><span class="etq" style="--c:${c}">${esc(M.nombreTipo(o))}</span>${e ? `<span class="est">${ico('star-llena').repeat(e)}</span>` : ''}${o.imprescindible ? `<span class="top" title="Imprescindible">${ico('sparkle-llena')}</span>` : ''}${(fecha || M.variosDias(o)) && o.fecha ? `<span>${M.rangoTxt(o)}</span>` : ''}${dia && M.variosDias(o) ? `<span class="dia-n">día ${M.entre(o.fecha, dia) + 1} de ${M.nDias(o)}</span>` : ''}</div>
   </div>${lado}</div>`;
 }
 
@@ -235,15 +235,15 @@ function pintarOjo() {
 // ---------- calendario ----------
 function porDia() {
   const m = new Map();
-  DB.todos('registro').forEach(o => { if (!o.fecha || !seVe(o)) return; if (!m.has(o.fecha)) m.set(o.fecha, []); m.get(o.fecha).push(o); });
-  m.forEach(l => l.sort((a, b) => (a.creado || 0) - (b.creado || 0)));
+  DB.todos('registro').forEach(o => { if (!o.fecha || !seVe(o)) return; (M.variosDias(o) ? M.diasDe(o) : [o.fecha]).forEach(f => { if (!m.has(f)) m.set(f, []); m.get(f).push(o); }); });
+  m.forEach(l => l.sort((a, b) => M.variosDias(b) - M.variosDias(a) || (a.creado || 0) - (b.creado || 0)));
   return m;
 }
 const esDiario = o => M.grupo(M.tipo(o.tipoId)) === 'diario';
 
 // Casilla: arriba lo puntual (portada o icono), abajo un punto de color por categoría diaria
 function celdaHtml(l) {
-  const pun = l.filter(o => !esDiario(o));
+  const pun = l.filter(o => !esDiario(o) && !M.variosDias(o)); // los de varios días van en franjas
   const dia = l.filter(esDiario);
   const vis = pun.length > 2 ? pun.slice(0, 1) : pun;
   const arriba = vis.map(o => (o.imagen
@@ -252,6 +252,38 @@ function celdaHtml(l) {
   const cats = [...new Set(dia.map(o => o.tipoId))];
   const abajo = cats.slice(0, 5).map(id => `<i class="pt" style="background:${M.tono((M.tipo(id) || {}).color)}"></i>`).join('');
   return `<span class="fila1">${arriba}</span><span class="fila2">${abajo}</span>`;
+}
+
+// Eventos de varios días: una línea fina al pie de las casillas, una por semana y en dos carriles como mucho.
+// Devuelve el HTML de las franjas y, por día, cuántos carriles hay que reservar y cuántos eventos no caben.
+const CARRILES = 2;
+function franjas(y, m, desfase, total) {
+  const pre = `${y}-${M.pad(m + 1)}-`, ini = pre + '01', ult = pre + M.pad(total);
+  const l = DB.todos('registro').filter(o => seVe(o) && M.variosDias(o) && o.fecha <= ult && M.fin(o) >= ini)
+    .sort((a, b) => a.fecha.localeCompare(b.fecha) || M.fin(b).localeCompare(M.fin(a)) || (a.creado || 0) - (b.creado || 0));
+  const reserva = {}, sobran = {};
+  let html = '';
+  for (let s = 0; s * 7 < desfase + total; s++) {
+    const d0 = Math.max(1, s * 7 - desfase + 1), d1 = Math.min(total, s * 7 - desfase + 7);
+    const libre = []; // último día ocupado en cada carril
+    l.forEach(o => {
+      const a = o.fecha < ini ? 1 : Number(o.fecha.slice(8)), b = M.fin(o) > ult ? total : Number(M.fin(o).slice(8));
+      const da = Math.max(a, d0), db = Math.min(b, d1);
+      if (da > db) return;
+      let k = libre.findIndex(x => x < da);
+      if (k < 0) k = libre.length;
+      libre[k] = db;
+      for (let d = da; d <= db; d++) { if (k < CARRILES) reserva[d] = Math.max(reserva[d] || 0, k + 1); else sobran[d] = (sobran[d] || 0) + 1; }
+      if (k >= CARRILES) return;
+      const empieza = o.fecha === pre + M.pad(da), acaba = M.fin(o) === pre + M.pad(db);
+      const col = (desfase + da - 1) % 7 + 1;
+      html += `<span class="franja c${k}${empieza ? ' ini' : ''}${acaba ? ' fin' : ''}" style="--c:${M.color(o)};grid-row:${s + 1};grid-column:${col} / span ${db - da + 1}">${'<i></i>'.repeat(db - da + 1)}</span>`;
+    });
+  }
+  // El nombre va en la leyenda: «Lisboa 9–15» o, si cruza de mes, «Girona 29/12–02/01»
+  const dm = f => f.slice(8) + '/' + f.slice(5, 7);
+  const leyenda = l.map(o => { const b = M.fin(o); return `<span class="ley-viaje"><i style="background:${M.color(o)}"></i>${esc(M.icono(o))} ${esc(M.titulo(o))} <small>${o.fecha.slice(0, 7) === b.slice(0, 7) ? `${Number(o.fecha.slice(8))}–${Number(b.slice(8))}` : `${dm(o.fecha)}–${dm(b)}`}</small></span>`; }).join('');
+  return { html, reserva, sobran, leyenda };
 }
 
 function pintarCalendario() {
@@ -263,13 +295,14 @@ function pintarCalendario() {
   const hoy = M.hoy();
   let celdas = '';
   const enMes = new Set();
-  for (let i = 0; i < desfase; i++) celdas += '<div class="celda vacia"></div>';
+  const fr = franjas(y, m, desfase, total);
+  for (let i = 0; i < desfase; i++) celdas += `<div class="celda vacia" style="grid-row:1;grid-column:${i + 1}"></div>`;
   for (let d = 1; d <= total; d++) {
     const f = `${y}-${M.pad(m + 1)}-${M.pad(d)}`;
     const l = dias.get(f) || [];
     l.filter(esDiario).forEach(o => enMes.add(o.tipoId));
     const dow = (desfase + d - 1) % 7;
-    celdas += `<button class="celda${f === hoy ? ' hoy' : ''}${f === E.dia ? ' sel' : ''}${dow >= 5 ? ' finde' : ''}" data-dia="${f}"><span class="num">${d}</span>${l.length ? celdaHtml(l) : ''}</button>`;
+    celdas += `<button class="celda${f === hoy ? ' hoy' : ''}${f === E.dia ? ' sel' : ''}${dow >= 5 ? ' finde' : ''}" data-dia="${f}" style="grid-row:${Math.floor((desfase + d - 1) / 7) + 1};grid-column:${dow + 1}"><span class="num">${d}</span>${fr.sobran[d] ? `<span class="mas-fr">+${fr.sobran[d]}</span>` : ''}${l.length ? celdaHtml(l) : ''}${fr.reserva[d] ? `<span class="hueco h${fr.reserva[d]}"></span>` : ''}</button>`;
   }
   const leyenda = M.tipos('diario').filter(t => enMes.has(t.id))
     .map(t => `<span><i style="background:${M.tono(t.color)}"></i>${esc(t.nombre)}</span>`).join('');
@@ -278,7 +311,8 @@ function pintarCalendario() {
       <button id="mes-titulo" data-accion="mes-hoy">${M.mayus(M.MESES[m])} ${y}</button>
       <button class="flecha" data-accion="mes" data-d="1" aria-label="Mes siguiente">${ico('caret-right')}</button></div>
     <div class="semana">${['L', 'M', 'X', 'J', 'V', 'S', 'D'].map(x => `<div>${x}</div>`).join('')}</div>
-    <div class="cal" id="cal">${celdas}</div>
+    <div class="cal" id="cal">${celdas}${fr.html}</div>
+    ${fr.leyenda ? `<div class="leyenda cal-leyenda">${fr.leyenda}</div>` : ''}
     ${leyenda ? `<div class="leyenda cal-leyenda">${leyenda}</div>` : ''}
     <div class="dia" id="dia"></div>`;
   pintarDia(dias.get(E.dia) || []);
@@ -291,7 +325,7 @@ function pintarDia(l) {
   const pun = l.filter(o => !esDiario(o)), dia = l.filter(esDiario);
   let h = `<h2>${M.mayus(M.larga(E.dia))}</h2>`;
   if (!l.length) h += '<div class="vacio">Nada registrado este día</div>';
-  if (pun.length) h += `<div class="seccion-dia">${ico('star')}Puntual</div><div class="lista">${pun.map(o => tarjeta(o)).join('')}</div>`;
+  if (pun.length) h += `<div class="seccion-dia">${ico('star')}Puntual</div><div class="lista">${pun.map(o => tarjeta(o, { dia: E.dia })).join('')}</div>`;
   if (dia.length) h += `<div class="seccion-dia">${ico('repeat')}Diario</div><div class="lista">${dia.map(o => tarjeta(o)).join('')}</div>`;
   h += `<div class="fila-btn"><button class="btn primario ancho" data-accion="anadir">${ico('plus')}Añadir</button></div>`;
   caja.innerHTML = h;
@@ -396,24 +430,28 @@ async function elegirPendiente() {
   const l = verDe('pendiente').sort((a, b) => (a.estado === 'proceso' ? 0 : 1) - (b.estado === 'proceso' ? 0 : 1) || a.creado - b.creado);
   const r = await modal(`<h3>¿Cuál has acabado el ${M.corta(E.dia)}?</h3><div class="lista">${l.map(o => tarjeta(o, { attr: `data-r="${esc(o.id)}"` })).join('')}</div>`);
   const p = r.v && DB.get(r.v);
+  if (p && M.esRango(M.tipo(p.tipoId))) return marcarHecho(p.id, E.dia);
   if (p) await convertir(p, E.dia);
 }
 
 // Pendiente → registro del calendario
-async function marcarHecho(id) {
+async function marcarHecho(id, dia = M.hoy()) {
   if (E.edit && E.edit.id === id && GUARDAS.editor.hayCambios()) { if (!(await guardarEdicion())) return; }
   const p = DB.get(id);
   if (!p) return;
-  const r = await modal(`<h3>¿Qué día lo acabaste?</h3><p>${esc(M.titulo(p))}</p>
-    <label class="campo"><input type="date" name="fecha" value="${M.hoy()}"></label>
+  const rango = M.esRango(M.tipo(p.tipoId));
+  const r = await modal(`<h3>${rango ? '¿Cuándo fue?' : '¿Qué día lo acabaste?'}</h3><p>${esc(M.titulo(p))}</p>
+    ${rango ? `<div class="metros"><label class="campo"><span>Desde</span><input type="date" name="fecha" value="${dia}"></label><label class="campo"><span>Hasta</span><input type="date" name="fin" value="${dia}"></label></div>` : `<label class="campo"><input type="date" name="fecha" value="${dia}"></label>`}
     <div class="modal-botones"><button class="btn" data-r="no">Cancelar</button><button class="btn primario" data-r="si">Pasar al calendario</button></div>`);
   if (r.v !== 'si' || !r.datos.fecha) return;
-  await convertir(p, r.datos.fecha);
+  if (r.datos.fin && r.datos.fin < r.datos.fecha) return aviso('La fecha de fin es anterior a la de inicio.', 4500);
+  await convertir(p, r.datos.fecha, r.datos.fin);
 }
 
-async function convertir(p, fecha) {
+async function convertir(p, fecha, fin) {
   const reg = { id: DB.uid(), col: 'registro', tipoId: p.tipoId, fecha, valores: clonar(p.valores || {}), imagen: p.imagen || null };
   if (p.imprescindible) reg.imprescindible = true;
+  if (fin && fin > fecha) reg.fechaFin = fin;
   await DB.guardar(clonar(reg));
   await DB.borrar(p.id);
   irDia(fecha);
@@ -461,6 +499,13 @@ async function accion(a, el) {
       return;
     case 'multi-quitar': {
       const l = (o.valores[el.dataset.c] || []).slice();
+      l.splice(Number(el.dataset.i), 1);
+      o.valores[el.dataset.c] = l;
+      return pintarMulti(el.dataset.c, false);
+    }
+    case 'lugar-mas': { const i = $('[data-lugar]', el.parentElement); if (i.value.trim()) anadirLugar(i); else i.focus(); return; }
+    case 'lugar-quitar': {
+      const l = listaLugares(o.valores[el.dataset.c]);
       l.splice(Number(el.dataset.i), 1);
       o.valores[el.dataset.c] = l;
       return pintarMulti(el.dataset.c, false);
@@ -561,6 +606,8 @@ async function accion(a, el) {
     case 'grupo-tipo': E.tipoEdit.grupo = el.dataset.g; if (el.dataset.g === 'puntual') E.tipoEdit.formato = 'campos'; return pintarTipo();
     case 'formato-tipo': return cambiarFormato(el.dataset.f);
     case 'oculta-tipo': if (el.checked) E.tipoEdit.oculta = true; else delete E.tipoEdit.oculta; return;
+    case 'rango-tipo': if (el.checked) E.tipoEdit.rango = true; else delete E.tipoEdit.rango; return;
+    case 'foto-tipo': if (el.checked) delete E.tipoEdit.sinFoto; else E.tipoEdit.sinFoto = true; return;
     case 'flag-tipo': E.tipoEdit[el.dataset.f] = !E.tipoEdit[el.dataset.f]; el.classList.toggle('activo', !!E.tipoEdit[el.dataset.f]); return;
     case 'mas-campo':
       E.tipoEdit.campos.push({ id: 'c' + DB.uid().slice(0, 8), nombre: '', tipo: 'texto' });
@@ -609,10 +656,14 @@ document.addEventListener('click', e => {
 document.addEventListener('keydown', e => {
   if (e.target.dataset && e.target.dataset.multi !== undefined && e.key === 'Enter') { e.preventDefault(); anadirMulti(e.target); }
 });
+document.addEventListener('keydown', e => {
+  if (e.target.dataset && e.target.dataset.lugar !== undefined && e.key === 'Enter') { e.preventDefault(); anadirLugar(e.target); }
+});
 document.addEventListener('input', alEscribir);
 document.addEventListener('change', e => {
   const t = e.target;
   if (t.dataset.multi !== undefined && E.edit) { anadirMulti(t, false); return; }
+  if (t.dataset.lugar !== undefined && E.edit) { anadirLugar(t, false); return; }
   if (t.dataset.cambiarTipo !== undefined && E.edit) { cambiarTipoEdicion(t.value); return; }
   if (t.id === 'filtro-cat') { E.filtroLista = t.value; E.limiteLista = 200; pintarLista(); return; }
   if (t.id === 'filtro-pend') { E.filtroPend = t.value; pintarPendientes(); return; }

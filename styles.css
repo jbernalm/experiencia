@@ -496,3 +496,22 @@ button.cifra.oculta { border-style: dashed; border-bottom-style: solid; }
 .lec-serie + .lec-nota, .lec-texto + .lec-nota { padding-top: 8px; border-top: 1px solid var(--c-borde); }
 .lec-texto { margin: 0; padding: 10px 0; font-size: 15px; border-top: 1px solid var(--c-borde); overflow-wrap: anywhere; }
 .lec-bloque > :first-child:not(header) { border-top: 0; }
+
+/* ---------- v11: eventos de varios días y ubicación ---------- */
+.cal { grid-auto-rows: minmax(66px, auto); }
+.celda .mas-fr { position: absolute; top: 4px; right: 5px; font-size: 10px; font-weight: 800; color: var(--c-tinta-suave); }
+.dia-n { font-weight: 700; color: var(--c-tinta); }
+.rango small { display: block; margin-top: 6px; font-size: 13px; color: var(--c-tinta-suave); } .rango small.mal { color: var(--peligro); font-weight: 700; }
+.lugar { display: flex; align-items: center; margin-bottom: 8px; background: var(--c-superficie); border: 1px solid var(--c-borde); border-radius: var(--radio); }
+.lugar a { flex: 1; min-width: 0; display: grid; grid-template-columns: auto 1fr; column-gap: 10px; align-items: center; min-height: 52px; padding: 6px 0 6px 12px; color: var(--c-tinta); text-decoration: none; }
+.lugar a .i { grid-row: span 2; } .lugar b { font-size: 15px; font-weight: 700; overflow-wrap: anywhere; line-height: 1.25; } .lugar small { font-size: 12px; font-weight: 700; color: var(--c-acento-texto); }
+.lugar .b-x { flex: none; }
+.lugar-mas { display: flex; gap: 8px; } .lugar-mas input { flex: 1; min-width: 0; } .lugar-mas .btn { flex: none; width: 48px; padding: 0; }
+.leyenda .ley-viaje i { width: 16px; height: 3px; border-radius: 3px; } .ley-viaje small { font-size: 12px; font-weight: 600; color: var(--c-tinta-suave); }
+/* un trazo por casilla, sin unir; el primer día empieza más adentro y el último acaba antes */
+.franja { align-self: end; z-index: 1; pointer-events: none; height: 3px; margin-bottom: 5px; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; }
+.franja.c1 { margin-bottom: 10px; }
+.franja i { background: var(--c); }
+.franja.ini i:first-child { margin-left: 12px; border-top-left-radius: 2px; border-bottom-left-radius: 2px; }
+.franja.fin i:last-child { margin-right: 12px; border-top-right-radius: 2px; border-bottom-right-radius: 2px; }
+.celda .hueco { flex: none; height: 5px; } .celda .hueco.h2 { height: 10px; }

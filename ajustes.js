@@ -424,6 +424,16 @@ async function asegurarTipos() {
   DB.todos('tipo').forEach(t => {
     if (!t.grupo && !M.TIPOS_INICIALES.some(x => x.id === t.id)) conCola.push(Object.assign(clonar(t), { grupo: 'puntual', formato: 'campos', v: 3 }));
   });
+  // v11: la categoría Viaje se añade una vez a quien ya usaba la app. Si ya tenía una propia, se le activan los varios días
+  if (hayTipos && !primeraV3 && !App.ajustes.tiposV11 && !DB.get('t-viaje')) {
+    const suya = DB.todos('tipo').find(t => ['viaje', 'viajes'].includes(M.normalizar(t.nombre)));
+    if (!suya) conCola.push(Object.assign(clonar(M.TIPOS_INICIALES.find(t => t.id === 't-viaje')), { col: 'tipo' }));
+    else if (M.grupo(suya) === 'puntual' && !suya.rango) {
+      const t = Object.assign(clonar(suya), { rango: true });
+      if (!t.campos.some(c => c.tipo === 'lugar')) t.campos.push({ id: 'ubicacion', nombre: 'Ubicación', tipo: 'lugar' });
+      conCola.push(t);
+    }
+  }
   if (sinCola.length) await DB.guardar(sinCola, { sinCola: true });
   if (conCola.length) await DB.guardar(conCola);
   if (viejos.length) {
@@ -441,7 +451,7 @@ async function asegurarTipos() {
       return o;
     }));
   }
-  if (primeraV3) { App.ajustes.tiposV3 = true; App.guardarAjustes(); }
+  if (primeraV3 || !App.ajustes.tiposV11) { App.ajustes.tiposV3 = true; App.ajustes.tiposV11 = true; App.guardarAjustes(); }
   await repararIconos();
 }
 
@@ -599,4 +609,4 @@ async function accionAjustes(a, el) {
   }
 }
 
-(self.EXP_V = self.EXP_V || {}).ajustes = 'v10';
+(self.EXP_V = self.EXP_V || {}).ajustes = 'v11';

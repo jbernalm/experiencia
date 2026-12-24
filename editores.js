@@ -105,6 +105,8 @@ function campoHtml(t, c, v) {
         ${M.grupo(t) === 'puntual' ? `<div class="opciones"><button type="button" class="chip${E.edit && E.edit.imprescindible ? ' activo' : ''}" data-accion="top">${ico('sparkle')}Imprescindible</button></div>` : ''}</div>`;
     case 'multi':
       return multiHtml(t, c, v);
+    case 'lugar':
+      return lugarHtml(t, c, v);
     case 'enlace': {
       const u = urlSegura(v);
       return `<div class="campo" data-campo="${id}"><span>${n}</span><input type="url" inputmode="url" data-v="${id}" value="${esc(v || '')}" placeholder="https://…" autocomplete="off">${u ? `<a class="enlace" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${ico('arrow-square-out')}Abrir enlace</a>` : ''}</div>`;
@@ -132,15 +134,41 @@ function multiHtml(t, c, v) {
     ${prev.length ? `<datalist id="dl-${id}">${prev.map(x => `<option value="${esc(x)}">`).join('')}</datalist>` : ''}</div>`;
 }
 
+// Ubicación: uno o varios lugares, cada uno con su enlace a Google Maps (solo sale ese texto y solo al tocarlo)
+const listaLugares = v => (Array.isArray(v) ? v.slice() : v ? [String(v)] : []);
+const urlMapa = x => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(x);
+function lugarHtml(t, c, v) {
+  const l = listaLugares(v), id = esc(c.id);
+  const prev = valoresPrevios(t.id, c.id).filter(x => !l.includes(x));
+  return `<div class="campo" data-campo="${id}"><span>${esc(c.nombre)}</span>
+    ${l.map((x, i) => `<div class="lugar"><a href="${esc(urlMapa(x))}" target="_blank" rel="noopener noreferrer">${ico('map-pin')}<b>${esc(x)}</b><small>Abrir en Maps</small></a><button type="button" class="b-x" data-accion="lugar-quitar" data-c="${id}" data-i="${i}" aria-label="Quitar ${esc(x)}">${ico('x')}</button></div>`).join('')}
+    <div class="lugar-mas"><input type="text" data-lugar="${id}" placeholder="${l.length ? 'Añadir otro lugar' : 'Ciudad, dirección o sitio'}" ${prev.length ? `list="dl-${id}"` : ''} autocomplete="off" enterkeyhint="done"><button type="button" class="btn" data-accion="lugar-mas" aria-label="Añadir el lugar">${ico('plus')}</button></div>
+    ${prev.length ? `<datalist id="dl-${id}">${prev.map(x => `<option value="${esc(x)}">`).join('')}</datalist>` : ''}</div>`;
+}
+function anadirLugar(inp, foco = true) {
+  const id = inp.dataset.lugar, x = inp.value.trim();
+  if (!x || !E.edit) return;
+  const l = listaLugares(E.edit.valores[id]);
+  if (!l.some(y => M.normalizar(y) === M.normalizar(x))) l.push(x);
+  E.edit.valores[id] = l;
+  inp.value = '';
+  pintarMulti(id, foco);
+}
+// Lo escrito en las casillas de añadir y sin confirmar entra también al guardar
+function recogerPendientes() {
+  $$('#p-editor [data-multi]').forEach(i => { if (i.value.trim()) anadirMulti(i, false); });
+  $$('#p-editor [data-lugar]').forEach(i => { if (i.value.trim()) anadirLugar(i, false); });
+}
+
 function pintarMulti(id, foco) {
   const t = M.tipo(E.edit.tipoId);
   const c = t && t.campos.find(x => x.id === id);
   const viejo = $$('#p-editor [data-campo]').find(x => x.dataset.campo === id);
   if (!c || !viejo) return;
   const tmp = document.createElement('div');
-  tmp.innerHTML = multiHtml(t, c, E.edit.valores[id]);
+  tmp.innerHTML = (c.tipo === 'lugar' ? lugarHtml : multiHtml)(t, c, E.edit.valores[id]);
   viejo.replaceWith(tmp.firstElementChild);
-  if (foco) { const i = $$('#p-editor [data-multi]').find(x => x.dataset.multi === id); if (i) i.focus(); }
+  if (foco) { const i = $$('#p-editor [data-multi], #p-editor [data-lugar]').find(x => (x.dataset.multi || x.dataset.lugar) === id); if (i) i.focus(); }
 }
 
 function anadirMulti(inp, foco = true) {
@@ -207,9 +235,20 @@ function cabEditor(t, o) {
     ${desde ? `<span class="desde">desde «${esc(desde)}»</span>` : ''}`;
 }
 
+function duracionRango(o) {
+  if (!o.fecha) return o.fechaFin ? 'Falta la fecha de inicio.' : 'Sin fecha: no sale en el calendario.';
+  if (o.fechaFin && o.fechaFin < o.fecha) return 'La fecha de fin es anterior a la de inicio.';
+  const n = M.nDias(o);
+  return n > 1 ? `${n} días` : 'Un solo día';
+}
+
 function cabeceraModo(o, t) {
   if (E.editModo === 'plantilla') return `<label class="campo"><span>Nombre del precargado</span><input type="text" data-f="nombre" value="${esc(o.nombre || '')}" placeholder="Por ejemplo: Técnica 2000" autocomplete="off"></label>`;
   if (E.editModo === 'pendiente') return `<div class="segmentos">${[['proceso', `${ico('play')}En proceso`], ['pendiente', `${ico('bookmark-simple')}Pendiente`]].map(([k, n]) => `<button type="button" data-accion="estado-pend" data-e="${k}" class="${(o.estado || 'pendiente') === k ? 'activo' : ''}">${n}</button>`).join('')}</div>`;
+  if (M.esRango(t)) {
+    return `<div class="rango"><div class="metros"><label class="campo"><span>Desde</span><input type="date" data-f="fecha" value="${esc(o.fecha || '')}"></label>
+      <label class="campo"><span>Hasta (opcional)</span><input type="date" data-f="fechaFin" value="${esc(o.fechaFin || '')}" min="${esc(o.fecha || '')}"></label></div><small id="rango-dias">${duracionRango(o)}</small></div>`;
+  }
   const opcional = M.grupo(t) === 'puntual' && !o.fecha;
   return `<label class="campo"><span>Fecha${opcional ? ' (sin fecha: no sale en el calendario)' : ''}</span><input type="date" data-f="fecha" value="${esc(o.fecha || '')}"></label>`;
 }
@@ -221,7 +260,7 @@ function pieEditor(t) {
     h += `<label class="interruptor"><span>Guardar los cambios también en «${esc(M.nombreDesde(o))}»</span><input type="checkbox" data-accion="act-plantilla"${E.actPlantilla ? ' checked' : ''}></label>`;
   }
   h += '<div class="fila-btn">';
-  if (E.editModo === 'pendiente' && !E.esNuevo) h += `<button class="btn" data-accion="hecho" data-id="${esc(o.id)}">${ico('check')}Ya lo he acabado</button>`;
+  if (E.editModo === 'pendiente' && !E.esNuevo) h += `<button class="btn" data-accion="hecho" data-id="${esc(o.id)}">${ico('check')}${M.esRango(t) ? 'Ya lo he hecho' : 'Ya lo he acabado'}</button>`;
   if (E.editModo === 'registro' && M.grupo(t) === 'diario' && t.id !== 'd-misc') h += `<button class="btn" data-accion="como-plantilla">${ico('star')}Guardar como precargado</button>`;
   if (!E.esNuevo) h += `<button class="btn peligro" data-accion="borrar-edit">${ico('trash')}Borrar</button>`;
   h += '</div>';
@@ -236,7 +275,7 @@ function pintarEditor() {
   const t = M.tipo(o.tipoId);
   if (!t) { sec.innerHTML = '<div class="vacio">Esta categoría ya no existe.</div>'; return; }
   let h = `<div class="form">${cabEditor(t, o)}${cabeceraModo(o, t)}`;
-  if (E.editModo !== 'plantilla' && (M.grupo(t) === 'puntual' || t.conFoto)) h += portadaHtml(o, M.grupo(t) === 'puntual' ? 'Portada' : 'Foto');
+  if (E.editModo !== 'plantilla' && (M.grupo(t) === 'puntual' ? !t.sinFoto || o.imagen : t.conFoto)) h += portadaHtml(o, M.grupo(t) === 'puntual' ? 'Portada' : 'Foto');
   if (t.conIcono && E.editModo !== 'plantilla') {
     h += `<div class="campo"><span>Icono (opcional)</span><div class="opciones">${M.ICONOS_MISC.map(i => `<button type="button" class="chip${o.icono === i ? ' activo' : ''}" data-accion="icono-misc" data-i="${i}">${i}</button>`).join('')}</div></div>`;
   }
@@ -324,7 +363,11 @@ function alEscribir(e) {
       return;
     }
     if (t.dataset.v !== undefined) E.edit.valores[t.dataset.v] = t.value;
-    else if (t.dataset.f !== undefined) E.edit[t.dataset.f] = t.value;
+    else if (t.dataset.f !== undefined) {
+      E.edit[t.dataset.f] = t.value;
+      const r = $('#rango-dias');
+      if (r) { if (t.dataset.f === 'fecha') $('[data-f="fechaFin"]').min = t.value; r.textContent = duracionRango(E.edit); r.classList.toggle('mal', !!E.edit.fechaFin && E.edit.fechaFin < (E.edit.fecha || '9')); }
+    }
     else if (t.dataset.m !== undefined) { E.edit.metros[t.dataset.m] = num(t.value); actualizarOtros(); }
     else if (t.dataset.ej !== undefined) {
       const ej = E.edit.ejercicios[Number(t.dataset.ej)];
@@ -345,7 +388,7 @@ function alEscribir(e) {
 function cambiarTipoEdicion(id) {
   const o = E.edit, t = M.tipo(id);
   if (!o || !t || id === o.tipoId) return;
-  $$('#p-editor [data-multi]').forEach(i => { if (i.value.trim()) anadirMulti(i, false); });
+  recogerPendientes();
   o.tipoId = id;
   mostrar();
   aviso(`Ahora es ${t.nombre.toLowerCase()}. Se guarda al pulsar «Guardar».`);
@@ -373,6 +416,7 @@ function limpiar(o, t) {
     if (x !== '' && x !== null && x !== undefined && x !== 0 && !(Array.isArray(x) && !x.length)) v[k] = x;
   });
   c.valores = v;
+  if (!c.fechaFin || c.fechaFin === c.fecha) delete c.fechaFin;
   if (c.nombre !== undefined) c.nombre = String(c.nombre).trim();
   delete c.clase; delete c.deporte;
   return c;
@@ -382,7 +426,9 @@ async function guardarEdicion() {
   const o = E.edit;
   if (!o) return false;
   const t = M.tipo(o.tipoId);
-  $$('#p-editor [data-multi]').forEach(i => { if (i.value.trim()) anadirMulti(i, false); });
+  recogerPendientes();
+  if (o.col === 'registro' && M.esRango(t) && o.fechaFin && !o.fecha) { aviso('Pon también la fecha de inicio.'); return false; }
+  if (o.col === 'registro' && M.esRango(t) && o.fechaFin && o.fechaFin < o.fecha) { aviso('La fecha de fin es anterior a la de inicio.'); return false; }
   if (o.col === 'registro' && M.grupo(t) === 'diario' && !o.fecha) { aviso('Pon la fecha.'); return false; }
   if (o.col === 'plantilla' && !(o.nombre || '').trim()) { aviso('Ponle un nombre al precargado.'); return false; }
   const copia = limpiar(o, t);
@@ -399,7 +445,7 @@ async function guardarEdicion() {
   E.edit = normalizarBorrador(clonar(DB.get(copia.id)));
   E.editOriginal = JSON.stringify(E.edit);
   E.esNuevo = false;
-  if (copia.col === 'registro' && copia.fecha) irDia(copia.fecha);
+  if (copia.col === 'registro' && copia.fecha && !(M.variosDias(copia) && E.dia >= copia.fecha && E.dia <= M.fin(copia))) irDia(copia.fecha);
   return true;
 }
 
@@ -544,6 +590,10 @@ function pintarTipo() {
         <button type="button" class="chip${t.entreno ? ' activo' : ''}" data-accion="flag-tipo" data-f="entreno">${ico('barbell')}Es un entrenamiento</button>
         ${fm === 'campos' ? `<button type="button" class="chip${t.conFoto ? ' activo' : ''}" data-accion="flag-tipo" data-f="conFoto">${ico('camera')}Con foto</button>` : ''}</div></div>`;
   }
+  if (!diario) {
+    h += `<label class="interruptor caja-int"><span><b>Puede durar varios días</b><small>Sus registros tienen fecha de inicio y de fin, y salen en el calendario como una línea fina.</small></span><input type="checkbox" data-accion="rango-tipo"${t.rango ? ' checked' : ''}></label>
+      <label class="interruptor caja-int"><span><b>Con portada o foto</b></span><input type="checkbox" data-accion="foto-tipo"${t.sinFoto ? '' : ' checked'}></label>`;
+  }
   h += `<label class="interruptor caja-int"><span><b>Oculta por defecto</b><small>Ni la categoría ni sus registros salen en la app hasta que toques el ojo de arriba a la derecha.</small></span><input type="checkbox" data-accion="oculta-tipo"${t.oculta ? ' checked' : ''}></label>`;
   h += `<div class="campo"><span>Color</span><div class="colores">${M.COLORES.map(c => `<button type="button" data-accion="color-tipo" data-c="${c}" style="--c:${M.tono(c)}" class="${t.color === c ? 'activo' : ''}" aria-label="Color"></button>`).join('')}</div></div>`;
   if (fm === 'campos') {
@@ -603,4 +653,4 @@ async function borrarTipo() {
   aviso('Categoría borrada');
 }
 
-(self.EXP_V = self.EXP_V || {}).editores = 'v10';
+(self.EXP_V = self.EXP_V || {}).editores = 'v11';

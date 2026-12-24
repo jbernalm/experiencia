@@ -114,4 +114,4 @@ const Natacion = (() => {
   return { leer, resumen, plano };
 })();
 
-(self.EXP_V = self.EXP_V || {}).natacion = 'v10';
+(self.EXP_V = self.EXP_V || {}).natacion = 'v11';

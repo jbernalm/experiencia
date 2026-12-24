@@ -242,7 +242,7 @@ const media = l => (l.length ? l.reduce((a, b) => a + b, 0) / l.length : 0);
 
 function pintarEstadisticas() {
   const regs = verDe('registro');
-  const anios = [...new Set(regs.filter(o => o.fecha).map(o => Number(o.fecha.slice(0, 4))))];
+  const anios = [...new Set(regs.filter(o => o.fecha).flatMap(o => [Number(o.fecha.slice(0, 4)), Number(M.fin(o).slice(0, 4))]))];
   if (!anios.includes(new Date().getFullYear())) anios.push(new Date().getFullYear());
   anios.sort((a, b) => b - a);
   if (E.anio && !anios.includes(E.anio)) E.anio = anios[0];
@@ -259,7 +259,12 @@ function pintarEstadisticas() {
   let h = `<div class="segmentos" style="margin-bottom:8px"><button data-accion="stats-grupo" data-g="puntual" class="${G === 'puntual' ? 'activo' : ''}">${ico('star')}Puntual</button><button data-accion="stats-grupo" data-g="diario" class="${G === 'diario' ? 'activo' : ''}">${ico('repeat')}Diario</button></div>
     <div class="filtro-stats"><label class="campo filtro-cat"><span>Año</span><select id="stats-anio">${anios.map(y => `<option value="${y}"${A === y ? ' selected' : ''}>${y}</option>`).join('')}<option value="0"${!A ? ' selected' : ''}>Siempre</option></select></label></div>`;
 
-  if (!sel.length) {
+  // Días de los eventos largos: se reparten entre meses y años aunque el evento cuente solo donde empieza
+  const enA = f => !A || f.startsWith(A + '-');
+  const largos = ts.filter(M.esRango).map(t => ({ t, l: regs.filter(o => o.tipoId === t.id && o.fecha) }))
+    .map(x => Object.assign(x, { dias: x.l.reduce((a, o) => a + M.diasDe(o).filter(enA).length, 0) })).filter(x => x.dias);
+
+  if (!sel.length && !largos.length) {
     $('#p-estadisticas').innerHTML = h + `<div class="vacio">No hay registros ${G === 'diario' ? 'diarios' : 'puntuales'} ${A ? 'en ' + A : 'todavía'}.</div>`;
     return;
   }
@@ -274,10 +279,11 @@ function pintarEstadisticas() {
 
   // 1b) datos de dentro de los elementos (páginas, capítulos, metros, km…)
   const datos = datosInternos(usados, sel);
-  if (datos.length) h += `<div class="bloque"><h3>${G === 'diario' ? 'Lo que has hecho' : 'Lo que has leído y visto'}${A ? ' en ' + A : ''}</h3><div class="cifras">${datos.map(d => `<div class="cifra"><b>${d.v}</b><span>${esc(d.n)}</span></div>`).join('')}</div></div>`;
+  largos.forEach(x => datos.unshift({ v: M.miles(x.dias), n: `${x.dias === 1 ? 'día' : 'días'} de ${x.t.nombre.toLowerCase()}` }));
+  if (datos.length) h += `<div class="bloque"><h3>${G === 'diario' ? 'Lo que has hecho' : (largos.length ? 'Lo que has leído, visto y vivido' : 'Lo que has leído y visto')}${A ? ' en ' + A : ''}</h3><div class="cifras">${datos.map(d => `<div class="cifra"><b>${d.v}</b><span>${esc(d.n)}</span></div>`).join('')}</div></div>`;
 
   // 2) categorías abajo
-  const dias = new Set(sel.map(o => o.fecha).filter(Boolean)).size;
+  const dias = new Set(sel.map(o => o.fecha).filter(Boolean).concat(largos.flatMap(x => x.l.flatMap(o => M.diasDe(o).filter(enA))))).size;
   const cifras = usados.map(t => {
     const l = sel.filter(o => o.tipoId === t.id);
     const extra = [];
@@ -287,6 +293,8 @@ function pintarEstadisticas() {
     const top = l.filter(o => o.imprescindible).length;
     if (top) extra.push(`<span class="est">${ico('sparkle-llena')}${top}</span>`);
     if (t.campos.find(c => c.id === 'paginas')) { const p = l.reduce((a, o) => a + (Number(num(o.valores.paginas)) || 0), 0); if (p) extra.push(`<span>${M.miles(p)} pág.</span>`); }
+    const lg = largos.find(x => x.t.id === t.id);
+    if (lg) extra.push(`<span>${lg.dias} ${lg.dias === 1 ? 'día' : 'días'}</span>`);
     const fm = M.formato(t);
     if (fm === 'natacion') extra.push(`<span>${corto(l.reduce((a, o) => a + (Number(o.metros && o.metros.total) || 0), 0) / 1000)} km</span>`);
     if (fm === 'distancia') extra.push(`<span>${corto(l.reduce((a, o) => a + (Number(o.km) || 0), 0))} km</span>`);
@@ -300,7 +308,7 @@ function pintarEstadisticas() {
 
   // 3) detalle de la categoría elegida
   const t = E.statsCat && ids.has(E.statsCat) ? M.tipo(E.statsCat) : null;
-  if (t) h += `<div class="bloque" id="stats-detalle">${detalleCategoria(t, sel.filter(o => o.tipoId === t.id), periodos, enPeriodo, A)}</div>`;
+  if (t) h += `<div class="bloque" id="stats-detalle">${detalleCategoria(t, sel.filter(o => o.tipoId === t.id), periodos, enPeriodo, A)}${detalleLargos(largos.find(x => x.t.id === t.id), periodos, A)}</div>`;
   $('#p-estadisticas').innerHTML = h;
 }
 
@@ -349,6 +357,15 @@ function datosInternos(ts, sel) {
   const top = sel.filter(o => o.imprescindible).length;
   if (top) r.push({ v: ico('sparkle-llena') + top, n: 'imprescindibles' });
   return r;
+}
+
+// Días por mes o año y el más largo, para las categorías que duran varios días
+function detalleLargos(x, periodos, A) {
+  if (!x) return '';
+  const todos = x.l.flatMap(o => M.diasDe(o));
+  const mas = x.l.filter(o => M.diasDe(o).some(f => !A || f.startsWith(A + '-'))).reduce((a, o) => (!a || M.nDias(o) > M.nDias(a) ? o : a), null);
+  return `<p>Días por ${A ? 'mes' : 'año'}</p>${barras(periodos.map(p => { const v = todos.filter(f => f.startsWith(p.clave)).length, act = M.hoy().startsWith(p.clave); return { etq: p.etq, actual: act, total: v, segs: [{ v, color: act ? 'var(--c-acento)' : 'var(--c-secundario)' }] }; }))}
+    ${mas ? `<p>El más largo: <b>${esc(M.titulo(mas))}</b>, ${M.nDias(mas)} ${M.nDias(mas) === 1 ? 'día' : 'días'} (${M.rangoTxt(mas)})</p>` : ''}`;
 }
 
 function detalleCategoria(t, l, periodos, enPeriodo, A) {
@@ -417,4 +434,4 @@ function detalleCategoria(t, l, periodos, enPeriodo, A) {
   return h;
 }
 
-(self.EXP_V = self.EXP_V || {}).vistas = 'v10';
+(self.EXP_V = self.EXP_V || {}).vistas = 'v11';
